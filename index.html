@@ -1,0 +1,3010 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>半熟蛋的非商業委託 | Hanjuku Egg</title>
+  <meta name="description" content="半熟蛋的非商業委託作品集：互動 3D 半熟蛋小島、委託須知、價目試算、15 張委託範例與社群聯絡。" />
+  <!-- 字體為漸進增強；離線直開時自動優雅退回本機襯線／無襯線字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- 載入本機 Three.js，支援本機直開 (file://) 與靜態網頁上架 -->
+  <script src="./assets/js/three.min.js"></script>
+  <style>
+    :root {
+      --pink: #e8aeb9;
+      --pink-dark: #d99eaa;
+      --pink-deep: #c57688;
+      --deep: #754d57;
+      --heading: #684b53;
+      --pale: #fff4f5;
+      --pale-soft: #fff8f9;
+      --surface: #fffdfd;
+      --card: #ffffff;
+      --ink: #42383a;
+      --muted: #927f83;
+      --line: #f0dfe2;
+      --shadow-soft: 0 12px 32px rgba(117, 77, 87, 0.14);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--surface);
+      color: var(--ink);
+      font-family: 'DM Sans', 'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    /* ==========================================
+       頂部導覽列
+       ========================================== */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      padding: 0 4vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(240, 223, 226, 0.72);
+      background: rgba(255, 253, 253, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 25;
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .brand {
+      font-family: 'Noto Serif TC', 'PMingLiU', serif;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--deep);
+      line-height: 1.2;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand small {
+      display: block;
+      font: 500 10px 'DM Sans', sans-serif;
+      letter-spacing: 0.22em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 12.5px;
+      letter-spacing: 0.1em;
+      color: #715e62;
+    }
+
+    .topnav a {
+      position: relative;
+      padding: 4px 2px;
+      transition: color 0.2s;
+    }
+
+    .topnav a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--pink-deep);
+      transform: scaleX(0);
+      transition: transform 0.2s ease;
+    }
+
+    .topnav a:hover,
+    .topnav a.active {
+      color: var(--pink-deep);
+    }
+
+    .topnav a:hover::after,
+    .topnav a.active::after {
+      transform: scaleX(1);
+    }
+
+    .nav-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-ctrl {
+      border: 1px solid #e9cbd1;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 999px;
+      padding: 7px 13px;
+      color: var(--deep);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.22s ease;
+    }
+
+    .pill-ctrl:hover {
+      background: var(--pale);
+      border-color: var(--pink);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================
+       全螢幕 3D 互動樂園畫布
+       ========================================== */
+    #world3d {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at 50% 24%, #fff8fa 0%, #ffeef3 48%, #f6d5e0 100%);
+      cursor: grab;
+      touch-action: none;
+      z-index: 1;
+      transition: background 0.55s ease;
+    }
+
+    #world3d:active {
+      cursor: grabbing;
+    }
+
+    #worldCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 左上角浮動標題與狀態徽章 */
+    .world-hud-top {
+      position: fixed;
+      top: 84px;
+      left: 4vw;
+      z-index: 10;
+      pointer-events: none;
+      max-width: 390px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #f0dfe2;
+      font-size: 12px;
+      color: #754d57;
+      pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(155, 105, 112, 0.12);
+      backdrop-filter: blur(8px);
+      margin-bottom: 10px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #48bb78;
+      box-shadow: 0 0 0 3px rgba(72, 187, 120, 0.24);
+      flex-shrink: 0;
+      animation: pulseDot 2.2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(72, 187, 120, 0.24); }
+      50% { box-shadow: 0 0 0 6px rgba(72, 187, 120, 0.08); }
+    }
+
+    .status-dot.busy {
+      background: #ecc94b;
+      box-shadow: 0 0 0 3px rgba(236, 201, 75, 0.26);
+      animation: none;
+    }
+
+    .status-dot.closed {
+      background: #f56565;
+      box-shadow: 0 0 0 3px rgba(245, 101, 101, 0.26);
+      animation: none;
+    }
+
+    .world-title {
+      font-family: 'Noto Serif TC', serif;
+      font-size: clamp(22px, 2.8vw, 32px);
+      font-weight: 600;
+      color: #654750;
+      margin: 2px 0 6px;
+      line-height: 1.25;
+      text-shadow: 0 2px 14px rgba(255, 255, 255, 0.9);
+    }
+
+    .world-sub {
+      font-size: 12.5px;
+      color: #846a70;
+      margin: 0;
+      line-height: 1.6;
+      text-shadow: 0 1px 8px rgba(255, 255, 255, 0.8);
+    }
+
+    /* 右下角小島視角重置小按鈕 */
+    .camera-tools {
+      position: fixed;
+      right: 4vw;
+      bottom: 24px;
+      z-index: 12;
+      display: flex;
+      gap: 8px;
+    }
+
+    .cam-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(240, 223, 226, 0.92);
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--deep);
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 22px rgba(117, 77, 87, 0.14);
+      transition: all 0.2s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--pink-dark);
+      color: #ffffff;
+      border-color: var(--pink-dark);
+      transform: translateY(-2px);
+    }
+
+    /* 底部浮動快捷列 */
+    .world-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(240, 223, 226, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-soft);
+      max-width: 92vw;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .world-dock::-webkit-scrollbar {
+      display: none;
+    }
+
+    .dock-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--deep);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-btn:hover,
+    .dock-btn.active {
+      background: var(--pink-dark);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(217, 158, 170, 0.35);
+    }
+
+    /* 3D 場景中的懸浮提示標籤 */
+    .world-hover-label {
+      position: fixed;
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.95);
+      color: #654750;
+      border: 1px solid #e9cbd1;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(117, 77, 87, 0.18);
+      transform: translate(-50%, -145%);
+      display: none;
+      white-space: nowrap;
+    }
+
+    /* 3D 半熟蛋說話泡泡 */
+    .egg-world-speech {
+      position: fixed;
+      top: 168px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 14;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #ebccd3;
+      color: #654750;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 26px rgba(117, 77, 87, 0.16);
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 88vw;
+      text-align: center;
+    }
+
+    .egg-world-speech.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 3D 無法啟動時的溫馨備援背景 */
+    .webgl-fallback {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: var(--deep);
+    }
+
+    /* ==========================================
+       彈出式商店內容容器
+       ========================================== */
+    .shop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(48, 35, 39, 0.48);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 78px 16px 24px;
+    }
+
+    .shop-overlay.open {
+      display: flex;
+      animation: fadeOverlay 0.22s ease;
+    }
+
+    @keyframes fadeOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .shop-panel {
+      position: relative;
+      width: min(1000px, 95vw);
+      max-height: 83vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 26px;
+      border: 1px solid var(--line);
+      box-shadow: 0 28px 70px rgba(66, 56, 58, 0.26);
+      animation: popPanel 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popPanel {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .shop-panel section {
+      display: none;
+      padding: 32px 38px 42px;
+    }
+
+    .shop-panel section.active-shop {
+      display: block;
+    }
+
+    .panel-close {
+      position: sticky;
+      top: 14px;
+      float: right;
+      margin: 14px 16px 0 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--deep);
+      font-size: 21px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      z-index: 40;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .panel-close:hover {
+      background: #fff0f3;
+      transform: scale(1.08);
+    }
+
+    /* 區塊共通標題 */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 26px;
+      padding-right: 40px;
+    }
+
+    .kicker {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      color: #c18b96;
+      text-transform: uppercase;
+    }
+
+    .section-head h2 {
+      font: 600 clamp(22px, 3vw, 30px) 'Noto Serif TC', serif;
+      margin: 6px 0 0;
+      color: var(--heading);
+    }
+
+    .section-head p {
+      font: 13px/1.6 'Noto Serif TC', serif;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* ==========================================
+       01 委託須知與介紹
+       ========================================== */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 0.78fr 1.22fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .about-card {
+      background: var(--pale);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px 20px;
+      text-align: center;
+    }
+
+    .egg-btn {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      display: inline-block;
+      transition: transform 0.2s;
+    }
+
+    .egg-btn:hover {
+      transform: scale(1.08);
+    }
+
+    .egg-btn.bounce {
+      animation: eggBounce 0.45s ease;
+    }
+
+    @keyframes eggBounce {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.25) rotate(10deg); }
+      70% { transform: scale(0.92) rotate(-8deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .egg {
+      font-size: 64px;
+      display: block;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 6px 10px rgba(217, 158, 170, 0.28));
+    }
+
+    .about-card strong {
+      font: 600 22px 'Noto Serif TC', serif;
+      color: #805b64;
+      display: block;
+    }
+
+    .about-en-sub {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: #b77d89;
+      margin: 6px 0 4px;
+      text-transform: uppercase;
+    }
+
+    .about-egg-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .egg-bubble {
+      margin-top: 14px;
+      padding: 11px 14px;
+      background: #ffffff;
+      border: 1px dashed #e5b8c2;
+      border-radius: 12px;
+      font-size: 12.5px;
+      color: var(--deep);
+      line-height: 1.65;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s;
+    }
+
+    .about-copy {
+      font: 14px/2 'Noto Serif TC', serif;
+      color: #7c6b6e;
+    }
+
+    .about-copy p {
+      margin-top: 0;
+    }
+
+    .notice-box {
+      margin-top: 18px;
+      padding: 18px 22px;
+      background: #fff9fa;
+      border-left: 3.5px solid var(--pink);
+      border-radius: 0 14px 14px 0;
+      font-size: 13.5px;
+      line-height: 2;
+      color: #655055;
+    }
+
+    .template-box {
+      margin-top: 18px;
+      padding: 18px 20px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 8px 22px rgba(155, 105, 112, 0.05);
+    }
+
+    .template-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .template-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+
+    .btn-soft {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: #fff0f3;
+      color: var(--deep);
+      border: 1px solid #e7c5cc;
+      transition: all 0.2s ease;
+    }
+
+    .btn-soft:hover {
+      background: var(--pink-dark);
+      color: #ffffff;
+      border-color: var(--pink-dark);
+    }
+
+    .template-pre {
+      background: var(--pale-soft);
+      border: 1px dashed #e9cbd1;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 12.5px;
+      line-height: 1.85;
+      color: #5e494e;
+      white-space: pre-line;
+      margin: 12px 0 0;
+      font-family: 'DM Sans', 'Noto Serif TC', sans-serif;
+    }
+
+    /* ==========================================
+       02 委託價目表與互動試算器
+       ========================================== */
+    .price-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .price-card {
+      background: var(--pale);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px 16px;
+      text-align: center;
+      transition: transform 0.24s, box-shadow 0.24s, border-color 0.24s;
+    }
+
+    .price-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--pink);
+      box-shadow: 0 12px 26px rgba(155, 105, 112, 0.1);
+    }
+
+    .price-card small {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      color: #b77d89;
+      margin-bottom: 8px;
+    }
+
+    .price-card h3 {
+      margin: 0 0 12px;
+      font: 500 16.5px 'Noto Serif TC', serif;
+      color: var(--heading);
+    }
+
+    .price-card .amount {
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--pink-deep);
+      letter-spacing: 0.02em;
+    }
+
+    .price-card .per-unit {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .price-card .unit {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .calc-box {
+      margin-top: 28px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 12px 30px rgba(155, 105, 112, 0.06);
+    }
+
+    .calc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .calc-head h3 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+
+    .calc-head p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .calc-body {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+      margin-top: 20px;
+    }
+
+    .calc-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--deep);
+      margin-bottom: 10px;
+    }
+
+    .calc-label.spaced {
+      margin-top: 18px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .calc-option {
+      border: 1px solid #ebd5da;
+      background: #fffdfd;
+      color: var(--deep);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .calc-option:hover {
+      border-color: var(--pink);
+      background: #fff8f9;
+    }
+
+    .calc-option.selected {
+      background: #fff0f3;
+      border-color: var(--pink-dark);
+      box-shadow: 0 0 0 2px rgba(217, 158, 170, 0.25);
+      font-weight: 600;
+    }
+
+    .calc-opt-sub {
+      font-size: 11.5px;
+      color: #b77d89;
+      margin-top: 3px;
+      font-weight: 400;
+    }
+
+    .calc-summary {
+      background: var(--pale-soft);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .calc-summary-tag {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .calc-summary-line {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #5e494e;
+      margin-top: 8px;
+    }
+
+    .calc-total-row {
+      margin-top: 16px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .calc-total-price {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--pink-deep);
+      letter-spacing: 0.02em;
+    }
+
+    .calc-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 10px 0 0;
+      line-height: 1.65;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 18px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--pink-dark);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 20px rgba(217, 158, 170, 0.34);
+    }
+
+    .btn-primary:hover {
+      background: var(--pink-deep);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================
+       03 委託範例作品集
+       ========================================== */
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .filter {
+      border: 1px solid #ebd5da;
+      border-radius: 999px;
+      padding: 9px 18px;
+      background: #ffffff;
+      color: #8f6e76;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .filter.active,
+    .filter:hover {
+      background: var(--pink-dark);
+      color: #ffffff;
+      border-color: var(--pink-dark);
+      box-shadow: 0 6px 16px rgba(217, 158, 170, 0.3);
+    }
+
+    .works-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .work {
+      border: 1px solid #f4e6e9;
+      border-radius: 16px;
+      background: #ffffff;
+      padding: 0;
+      text-align: left;
+      color: inherit;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .work.hidden-work {
+      display: none;
+    }
+
+    .work:hover {
+      transform: translateY(-5px);
+      border-color: var(--pink);
+      box-shadow: 0 16px 34px rgba(155, 105, 112, 0.14);
+    }
+
+    .thumb {
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background: var(--pale);
+    }
+
+    .thumb.t1 { background: linear-gradient(135deg, #f3d4dc, #d99eaa); }
+    .thumb.t2 { background: linear-gradient(135deg, #e7d8e6, #b59bb8); }
+    .thumb.t3 { background: linear-gradient(135deg, #f7e2ce, #dfa584); }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .thumb.portrait img {
+      object-position: center 18%;
+    }
+
+    .work:hover .thumb img {
+      transform: scale(1.05);
+    }
+
+    .thumb-badge {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      font: 600 9.5px 'DM Sans', sans-serif;
+      letter-spacing: 0.16em;
+      color: #ffffff;
+      background: rgba(66, 56, 58, 0.56);
+      backdrop-filter: blur(4px);
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .work-info {
+      padding: 14px 16px 16px;
+    }
+
+    .work-info small {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      color: #c18b96;
+    }
+
+    .work-info h3 {
+      font: 600 15.5px 'Noto Serif TC', serif;
+      margin: 5px 0 4px;
+      color: var(--ink);
+    }
+
+    .work-info p {
+      font: 12px 'Noto Serif TC', serif;
+      color: #9e8a8e;
+      margin: 0;
+    }
+
+    /* ==========================================
+       04 聯絡與社群
+       ========================================== */
+    .contact {
+      text-align: center;
+    }
+
+    .contact h2 {
+      font: 600 clamp(26px, 3.6vw, 38px) 'Noto Serif TC', serif;
+      color: var(--heading);
+      margin: 10px 0 12px;
+    }
+
+    .contact-lead {
+      font: 13.5px/1.9 'Noto Serif TC', serif;
+      color: #927f83;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .checklist-card {
+      max-width: 560px;
+      margin: 26px auto 0;
+      background: #fff9fa;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 24px;
+      text-align: left;
+    }
+
+    .checklist-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--deep);
+      margin-bottom: 10px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      cursor: pointer;
+      font-size: 13.5px;
+      color: #5e494e;
+      line-height: 1.65;
+    }
+
+    .check-item input[type="checkbox"] {
+      accent-color: var(--pink-dark);
+      width: 17px;
+      height: 17px;
+      margin-top: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-hint {
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #b77d89;
+    }
+
+    .contact-links {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 26px;
+    }
+
+    .contact-links a {
+      border: 1px solid #ead2d7;
+      border-radius: 999px;
+      padding: 13px 26px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #956d77;
+      transition: all 0.22s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .contact-links a.locked {
+      opacity: 0.45;
+      pointer-events: none;
+      background: #f5eff0;
+      border-color: #e4d8da;
+      color: #9e8e91;
+    }
+
+    .contact-links a.unlocked {
+      background: #b96579;
+      border-color: #b96579;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(185, 101, 121, 0.36);
+    }
+
+    .contact-links a.unlocked:hover {
+      background: #a25165;
+      border-color: #a25165;
+      transform: translateY(-2px);
+    }
+
+    .panel-footer-note {
+      margin-top: 30px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: #b49aa0;
+    }
+
+    /* ==========================================
+       燈箱放大視窗（支援左右切換與局部放大鏡）
+       ========================================== */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 24, 30, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+      backdrop-filter: blur(6px);
+    }
+
+    .modal.show {
+      display: flex;
+      animation: fadeOverlay 0.2s ease;
+    }
+
+    .modal-box {
+      background: #fffafa;
+      max-width: 780px;
+      width: 100%;
+      padding: 20px;
+      border-radius: 22px;
+      position: relative;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.38);
+      border: 1px solid var(--line);
+    }
+
+    .modal-close {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      font-size: 21px;
+      line-height: 1;
+      color: #76535d;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      transition: transform 0.18s, background 0.18s;
+    }
+
+    .modal-close:hover {
+      background: #fff0f3;
+      transform: scale(1.08);
+    }
+
+    .modal-art {
+      height: min(64vh, 560px);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #faf1f3;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+    }
+
+    .modal-art.is-zoomed {
+      cursor: zoom-out;
+    }
+
+    .modal-art img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.12s ease-out;
+      transform-origin: center center;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .modal-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--deep);
+      font-size: 22px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      z-index: 8;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .modal-nav:hover {
+      background: #fff0f3;
+      transform: translateY(-50%) scale(1.08);
+    }
+
+    .modal-prev { left: 12px; }
+    .modal-next { right: 12px; }
+
+    .modal-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .modal-meta h3 {
+      font: 600 20px 'Noto Serif TC', serif;
+      margin: 0;
+      color: var(--deep);
+    }
+
+    .modal-right-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-counter {
+      font-size: 12px;
+      font-weight: 600;
+      color: #b77d89;
+      background: var(--pale);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+    }
+
+    .modal-desc {
+      font: 13px/1.75 'Noto Serif TC', serif;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+
+    .modal-tip {
+      font-size: 11.5px;
+      color: #b77d89;
+      margin: 8px 0 0;
+    }
+
+    /* ==========================================
+       提示氣泡 Toast
+       ========================================== */
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      background: rgba(88, 60, 69, 0.95);
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 99;
+      box-shadow: 0 12px 28px rgba(40, 26, 30, 0.3);
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==========================================
+       夜晚模式主題樣式
+       ========================================== */
+    body.night {
+      background: #1a1322;
+      color: #f3e8ec;
+    }
+
+    body.night .topbar {
+      background: rgba(28, 21, 36, 0.78);
+      border-bottom-color: rgba(84, 67, 93, 0.58);
+    }
+
+    body.night .brand {
+      color: #f5cbd5;
+    }
+
+    body.night .topnav {
+      color: #d6c5cc;
+    }
+
+    body.night .pill-ctrl,
+    body.night .cam-btn,
+    body.night .panel-close,
+    body.night .modal-close,
+    body.night .modal-nav {
+      background: rgba(45, 35, 56, 0.92);
+      border-color: #54435d;
+      color: #f5cbd5;
+    }
+
+    body.night .pill-ctrl:hover,
+    body.night .cam-btn:hover {
+      background: #433352;
+      color: #ffffff;
+    }
+
+    body.night #world3d {
+      background: radial-gradient(circle at 50% 22%, #241936 0%, #171024 56%, #0f0b19 100%);
+    }
+
+    body.night .status-pill {
+      background: rgba(42, 32, 52, 0.88);
+      border-color: #54435d;
+      color: #f5d8df;
+    }
+
+    body.night .world-title {
+      color: #fbe6ec;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    body.night .world-sub {
+      color: #cbb5c0;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    body.night .world-dock {
+      background: rgba(36, 28, 46, 0.86);
+      border-color: rgba(84, 67, 93, 0.85);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    body.night .dock-btn {
+      color: #f3d6de;
+    }
+
+    body.night .world-hover-label,
+    body.night .egg-world-speech {
+      background: rgba(43, 34, 52, 0.94);
+      color: #fbe6ec;
+      border-color: #665073;
+    }
+
+    body.night .shop-panel,
+    body.night .modal-box {
+      background: #1f1926;
+      border-color: #45364e;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+    }
+
+    body.night .about-card,
+    body.night .price-card,
+    body.night .calc-box,
+    body.night .template-box,
+    body.night .checklist-card,
+    body.night .work {
+      background: #2b2234;
+      border-color: #45364e;
+      color: #f3e8ec;
+    }
+
+    body.night .notice-box,
+    body.night .template-pre,
+    body.night .egg-bubble,
+    body.night .calc-summary,
+    body.night .modal-art {
+      background: #221a2a;
+      border-color: #52405c;
+      color: #e5d2da;
+    }
+
+    body.night .section-head h2,
+    body.night .price-card h3,
+    body.night .about-card strong,
+    body.night .work-info h3,
+    body.night .contact h2,
+    body.night .modal-meta h3,
+    body.night .calc-head h3,
+    body.night .template-title,
+    body.night .calc-label,
+    body.night .checklist-title,
+    body.night .calc-summary-line {
+      color: #f9dbe3;
+    }
+
+    body.night .section-head p,
+    body.night .about-copy,
+    body.night .work-info p,
+    body.night .contact-lead,
+    body.night .check-item,
+    body.night .modal-desc {
+      color: #cbb9c1;
+    }
+
+    body.night .calc-option,
+    body.night .filter,
+    body.night .btn-soft,
+    body.night .modal-counter {
+      background: #221a2a;
+      border-color: #52405c;
+      color: #e6d1d9;
+    }
+
+    body.night .calc-option.selected,
+    body.night .filter.active,
+    body.night .filter:hover,
+    body.night .btn-soft:hover {
+      background: #d99eaa;
+      border-color: #d99eaa;
+      color: #241a28;
+    }
+
+    body.night .calc-option.selected .calc-opt-sub {
+      color: #3f2833;
+    }
+
+    body.night .contact-links a.locked {
+      background: #2b2234;
+      border-color: #45364e;
+      color: #84707a;
+    }
+
+    /* ==========================================
+       響應式設計
+       ========================================== */
+    @media (max-width: 920px) {
+      .price-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .calc-body {
+        grid-template-columns: 1fr;
+      }
+      .works-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .topbar {
+        height: 62px;
+        padding: 0 4vw;
+      }
+      .brand {
+        font-size: 16px;
+      }
+      .brand small {
+        font-size: 9px;
+      }
+      .topnav a {
+        display: none;
+      }
+      .world-hud-top {
+        top: 74px;
+        max-width: 90vw;
+      }
+      .world-title {
+        font-size: 22px;
+      }
+      .about-grid {
+        grid-template-columns: 1fr;
+      }
+      .shop-panel section {
+        padding: 24px 18px 30px;
+      }
+      .section-head {
+        display: block;
+      }
+      .section-head p {
+        margin-top: 8px;
+      }
+      .camera-tools {
+        display: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .works-grid,
+      .price-grid,
+      .calc-grid {
+        grid-template-columns: 1fr;
+      }
+      .dock-btn {
+        padding: 7px 11px;
+        font-size: 11.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header class="topbar">
+    <a class="brand" id="brandHome" href="#island">
+      <span data-zh="半熟蛋的非商業委託" data-en="Hanjuku Egg">半熟蛋的非商業委託</span>
+      <small>HANJUKU EGG · COMMISSION PORTFOLIO</small>
+    </a>
+    <nav class="topnav" aria-label="主導覽">
+      <a href="#about" data-open-shop="about" data-zh="委託須知" data-en="GUIDELINES">委託須知</a>
+      <a href="#pricing" data-open-shop="pricing" data-zh="價目表" data-en="PRICING">價目表</a>
+      <a href="#works" data-open-shop="works" data-zh="委託範例" data-en="SAMPLES">委託範例</a>
+      <a href="#contact" data-open-shop="contact" data-zh="聯絡社群" data-en="CONTACT">聯絡社群</a>
+      <div class="nav-actions">
+        <button class="pill-ctrl" id="themeBtn" type="button" title="切換日夜模式">🌙 夜晚</button>
+        <button class="pill-ctrl" id="langBtn" type="button">EN / 中文</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 全螢幕 3D 互動樂園畫布 -->
+  <div id="world3d">
+    <canvas id="worldCanvas"></canvas>
+  </div>
+  <div class="webgl-fallback" id="webglFallback">
+    <div>
+      <div style="font-size:56px;">🍳</div>
+      <h2 style="font-family:'Noto Serif TC',serif;">半熟蛋的非商業委託樂園</h2>
+      <p style="font-size:13px; color:#8f747a;">請點擊下方商店按鈕開始瀏覽委託須知、價目試算與 15 張作品範例。</p>
+    </div>
+  </div>
+  <div class="world-hover-label" id="hoverLabel"></div>
+  <div class="egg-world-speech" id="eggWorldSpeech">🍳 歡迎來到半熟蛋小島！點擊周圍的小房子逛逛吧 ♡</div>
+
+  <!-- 左上角浮動標題與狀態徽章 -->
+  <div class="world-hud-top">
+    <div class="status-pill" id="statusPill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">12月非商業委託開放中 · 歡迎備齊資料私訊</span>
+    </div>
+    <h1 class="world-title" data-zh="半熟蛋的非商業委託" data-en="Hanjuku Egg Commissions">半熟蛋的非商業委託</h1>
+    <p class="world-sub"
+       data-zh="↔ 拖曳旋轉小島 · 滾輪縮放 · 點擊 3D 小房子或半熟蛋互動"
+       data-en="↔ Drag to orbit · Scroll to zoom · Click any 3D shop or the egg">
+      ↔ 拖曳旋轉小島 · 滾輪縮放 · 點擊 3D 小房子或半熟蛋互動
+    </p>
+  </div>
+
+  <!-- 底部快捷列 -->
+  <div class="world-dock" role="navigation" aria-label="小島商店快捷列">
+    <button type="button" class="dock-btn" data-open-shop="about" data-zh="🏠 委託須知" data-en="🏠 Guidelines">🏠 委託須知</button>
+    <button type="button" class="dock-btn" data-open-shop="pricing" data-zh="🏪 價目＆試算" data-en="🏪 Pricing">🏪 價目＆試算</button>
+    <button type="button" class="dock-btn" data-open-shop="works" data-zh="🎨 委託範例 (15)" data-en="🎨 Samples (15)">🎨 委託範例 (15)</button>
+    <button type="button" class="dock-btn" data-open-shop="contact" data-zh="📬 聯絡售票亭" data-en="📬 Contact">📬 聯絡售票亭</button>
+  </div>
+
+  <!-- 右下角鏡頭輔助控制 -->
+  <div class="camera-tools">
+    <button type="button" class="cam-btn" id="resetCamBtn" title="重置小島視角" aria-label="重置小島視角">↺</button>
+  </div>
+
+  <!-- 彈出式小商店內容容器 -->
+  <div class="shop-overlay" id="shopOverlay" role="dialog" aria-modal="true">
+    <div class="shop-panel" id="shopPanel">
+      <button type="button" class="panel-close" id="panelClose" aria-label="關閉並回到小島">×</button>
+
+      <!-- 01 委託須知與介紹 -->
+      <section class="about" id="about">
+        <div class="section-head">
+          <div>
+            <div class="kicker">01 / GUIDELINES</div>
+            <h2 data-zh="委託須知與介紹" data-en="Guidelines &amp; About">委託須知與介紹</h2>
+          </div>
+          <p data-zh="委託前請先確認注意事項，讓合作流程更順利。" data-en="Please read the notes carefully before commissioning.">
+            委託前請先確認注意事項，讓合作流程更順利。
+          </p>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-card">
+            <button type="button" class="egg-btn" id="eggBtn" title="點點看半熟蛋！">
+              <span class="egg">🍳</span>
+            </button>
+            <strong data-zh="半熟蛋" data-en="Hanjuku Egg">半熟蛋</strong>
+            <p class="about-en-sub">HANJUKU EGG · ILLUSTRATOR</p>
+            <p class="about-egg-hint" data-zh="（試著點點看上面的煎蛋！）" data-en="(Try clicking the fried egg!)">（試著點點看上面的煎蛋！）</p>
+            <div class="egg-bubble" id="eggBubble">今天也要好好畫畫～歡迎逛逛委託範例 ♡</div>
+          </div>
+
+          <div class="about-copy">
+            <p data-zh="網站名稱、暱稱：<strong>半熟蛋的非商業委託</strong>、<strong>半熟蛋</strong>。<br>歡迎透過 Threads 或 Instagram 攜帶完整設定資料前來洽詢委託！"
+               data-en="Site &amp; Creator: <strong>Hanjuku Egg (半熟蛋)</strong> — Non-Commercial Commissions.<br>Feel free to reach out on Threads or Instagram with complete character references!">
+              網站名稱、暱稱：<strong>半熟蛋的非商業委託</strong>、<strong>半熟蛋</strong>。<br>
+              歡迎透過 Threads 或 Instagram 攜帶完整設定資料前來洽詢委託！
+            </p>
+
+            <div class="notice-box"
+                 data-zh="<strong>📌 委託注意事項：</strong><br>• 委託資料必須備齊，不接受擠牙膏式要求。<br>• 付款時間：在開始繪製草稿前日內付款完畢。<br>• 委託都將會作為範例（打上滿版浮水印）。"
+                 data-en="<strong>📌 Commission Notes:</strong><br>• All reference materials must be provided upfront.<br>• Payment must be completed within the day before rough sketching begins.<br>• Completed works will be used as portfolio samples with a full watermark.">
+              <strong>📌 委託注意事項：</strong><br>
+              • 委託資料必須備齊，不接受擠牙膏式要求。<br>
+              • 付款時間：在開始繪製草稿前日內付款完畢。<br>
+              • 委託都將會作為範例（打上滿版浮水印）。
+            </div>
+
+            <div class="template-box">
+              <div class="template-head">
+                <span class="template-title" data-zh="📋 委託單格式模板（私訊前可先複製填寫）" data-en="📋 Commission Order Template (Copy before DM)">
+                  📋 委託單格式模板（私訊前可先複製填寫）
+                </span>
+                <button type="button" id="copyTemplateBtn" class="btn-soft" data-zh="一鍵複製格式" data-en="Copy Template">
+                  一鍵複製格式
+                </button>
+              </div>
+              <div class="template-pre" id="commissionTemplate">【半熟蛋非商業委託單】
+• 委託人暱稱：
+• 委託項目：（大頭 / 半身至腰 / 半身至大腿 / 全身）
+• 人數：（單人 / 雙人）
+• 角色設定圖與外觀特徵：（請一次附上完整圖片與說明）
+• 希望的動作 / 表情 / 氛圍：
+• 其他備註：（已詳閱注意事項，同意草稿前日內付款及滿版浮水印範例公開）</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 委託價目表與互動試算 -->
+      <section class="price-section" id="pricing">
+        <div class="section-head">
+          <div>
+            <div class="kicker">02 / PRICE LIST</div>
+            <h2 data-zh="委託價目表" data-en="Commission Pricing">委託價目表</h2>
+          </div>
+          <p data-zh="以下為單人基礎報價，雙人或組合包細節歡迎私訊確認。" data-en="Base rates per character; contact for couple or bundle quotes.">
+            以下為單人基礎報價，雙人或組合包細節歡迎私訊確認。
+          </p>
+        </div>
+
+        <div class="price-grid">
+          <div class="price-card">
+            <small>HEADSHOT</small>
+            <h3 data-zh="大頭" data-en="Headshot">大頭</h3>
+            <div class="amount">500 <span class="per-unit">/ 1</span></div>
+            <div class="unit" data-zh="NTD · 單人" data-en="NTD · Single">NTD · 單人</div>
+          </div>
+          <div class="price-card">
+            <small>BUST UP</small>
+            <h3 data-zh="半身（至腰）" data-en="Half Body (Waist)">半身（至腰）</h3>
+            <div class="amount">600 <span class="per-unit">/ 1</span></div>
+            <div class="unit" data-zh="NTD · 單人" data-en="NTD · Single">NTD · 單人</div>
+          </div>
+          <div class="price-card">
+            <small>THIGH UP</small>
+            <h3 data-zh="半身（至大腿）" data-en="Half Body (Thigh)">半身（至大腿）</h3>
+            <div class="amount">700 <span class="per-unit">/ 1</span></div>
+            <div class="unit" data-zh="NTD · 單人" data-en="NTD · Single">NTD · 單人</div>
+          </div>
+          <div class="price-card">
+            <small>FULL BODY</small>
+            <h3 data-zh="全身" data-en="Full Body">全身</h3>
+            <div class="amount">900 <span class="per-unit">/ 1</span></div>
+            <div class="unit" data-zh="NTD · 單人" data-en="NTD · Single">NTD · 單人</div>
+          </div>
+        </div>
+
+        <div class="calc-box">
+          <div class="calc-head">
+            <div>
+              <div class="kicker">ESTIMATE CALCULATOR</div>
+              <h3 data-zh="🧮 委託金額試算器" data-en="🧮 Estimate Calculator">🧮 委託金額試算器</h3>
+            </div>
+            <p data-zh="選擇項目與人數，系統會自動計算並可一鍵複製估價明細" data-en="Select type and character count to estimate and copy your quote">
+              選擇項目與人數，系統會自動計算並可一鍵複製估價明細
+            </p>
+          </div>
+
+          <div class="calc-body">
+            <div>
+              <span class="calc-label" data-zh="1. 選擇繪製範圍（單人基價）" data-en="1. Choose Scope (Base Rate)">1. 選擇繪製範圍（單人基價）</span>
+              <div class="calc-grid" id="calcTypeGroup">
+                <button type="button" class="calc-option selected" data-name="大頭" data-en-name="Headshot" data-price="500">
+                  <div data-zh="大頭" data-en="Headshot">大頭</div>
+                  <div class="calc-opt-sub">NT$ 500 / 1</div>
+                </button>
+                <button type="button" class="calc-option" data-name="半身（至腰）" data-en-name="Half Body (Waist)" data-price="600">
+                  <div data-zh="半身（至腰）" data-en="Half Body (Waist)">半身（至腰）</div>
+                  <div class="calc-opt-sub">NT$ 600 / 1</div>
+                </button>
+                <button type="button" class="calc-option" data-name="半身（至大腿）" data-en-name="Half Body (Thigh)" data-price="700">
+                  <div data-zh="半身（至大腿）" data-en="Half Body (Thigh)">半身（至大腿）</div>
+                  <div class="calc-opt-sub">NT$ 700 / 1</div>
+                </button>
+                <button type="button" class="calc-option" data-name="全身" data-en-name="Full Body" data-price="900">
+                  <div data-zh="全身" data-en="Full Body">全身</div>
+                  <div class="calc-opt-sub">NT$ 900 / 1</div>
+                </button>
+              </div>
+
+              <span class="calc-label spaced" data-zh="2. 選擇人數倍率" data-en="2. Number of Characters">2. 選擇人數倍率</span>
+              <div class="calc-grid" id="calcCountGroup">
+                <button type="button" class="calc-option selected" data-label="單人 (×1)" data-en-label="Single (×1)" data-mult="1">
+                  <div data-zh="單人" data-en="Single">單人</div>
+                  <div class="calc-opt-sub" data-zh="原價 × 1" data-en="Base × 1">原價 × 1</div>
+                </button>
+                <button type="button" class="calc-option" data-label="雙人 (×2)" data-en-label="Couple (×2)" data-mult="2">
+                  <div data-zh="雙人" data-en="Couple">雙人</div>
+                  <div class="calc-opt-sub" data-zh="雙人計算 × 2" data-en="Double × 2">雙人計算 × 2</div>
+                </button>
+              </div>
+            </div>
+
+            <div class="calc-summary">
+              <div>
+                <div class="calc-summary-tag" data-zh="目前試算明細" data-en="Current Estimate">目前試算明細</div>
+                <div class="calc-summary-line" id="calcSummaryText">大頭（$500） × 單人 (×1)</div>
+                <div class="calc-total-row">
+                  <span class="calc-summary-tag" data-zh="預估總金額" data-en="Estimated Total">預估總金額</span>
+                  <span class="calc-total-price" id="calcTotalPrice">NT$ 500</span>
+                </div>
+                <p class="calc-note" data-zh="※ 實際金額仍以私訊確認角色複雜度與需求後為準。" data-en="* Final quote is confirmed after reviewing character complexity via DM.">
+                  ※ 實際金額仍以私訊確認角色複雜度與需求後為準。
+                </p>
+              </div>
+
+              <button type="button" id="copyQuoteBtn" class="btn-primary" data-zh="📋 複製估價明細（可直接貼上私訊）" data-en="📋 Copy Quote Details for DM">
+                📋 複製估價明細（可直接貼上私訊）
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 委託範例作品集 -->
+      <section class="portfolio" id="works">
+        <div class="section-head">
+          <div>
+            <div class="kicker">03 / SAMPLES</div>
+            <h2 data-zh="委託範例作品" data-en="Commission Samples">委託範例作品</h2>
+          </div>
+          <p data-zh="全數採用本機優化圖檔，可依類別篩選並點擊放大檢視筆觸細節。" data-en="Filter by category or click any card to inspect full artwork with zoom.">
+            全數採用本機優化圖檔，可依類別篩選並點擊放大檢視筆觸細節。
+          </p>
+        </div>
+
+        <div class="filters" role="tablist" aria-label="作品分類篩選">
+          <button class="filter active" data-filter="all" type="button" data-zh="全部作品 (15)" data-en="All (15)">全部作品 (15)</button>
+          <button class="filter" data-filter="headshot" type="button" data-zh="大頭 (8)" data-en="Headshot (8)">大頭 (8)</button>
+          <button class="filter" data-filter="couple" type="button" data-zh="雙人 (4)" data-en="Couple (4)">雙人 (4)</button>
+          <button class="filter" data-filter="bundle" type="button" data-zh="組合包 (3)" data-en="Bundle (3)">組合包 (3)</button>
+        </div>
+
+        <div class="works-grid" id="workGrid"></div>
+      </section>
+
+      <!-- 04 聯絡與社群 -->
+      <section class="contact" id="contact">
+        <div class="kicker">04 / CONNECT</div>
+        <h2 data-zh="聯絡與社群" data-en="Contact &amp; Socials">聯絡與社群</h2>
+        <p class="contact-lead"
+           data-zh="私訊委託前，請先勾選確認以下三項委託須知，即可解鎖社群傳送門！"
+           data-en="Please check all 3 commission guidelines below to unlock the social contact buttons.">
+          私訊委託前，請先勾選確認以下三項委託須知，即可解鎖社群傳送門！
+        </p>
+
+        <div class="checklist-card">
+          <div class="checklist-title" data-zh="✅ 委託前自我確認清單（請全部勾選）" data-en="✅ Pre-Commission Checklist (Check all 3)">
+            ✅ 委託前自我確認清單（請全部勾選）
+          </div>
+          <label class="check-item">
+            <input type="checkbox" class="rule-check" />
+            <span data-zh="我已備齊完整角色設定與需求資料，不會擠牙膏式補充要求。" data-en="I have prepared all complete character references and details upfront.">
+              我已備齊完整角色設定與需求資料，不會擠牙膏式補充要求。
+            </span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" class="rule-check" />
+            <span data-zh="我了解付款時間需在「開始繪製草稿前日內」付款完畢。" data-en="I understand payment must be completed within the day before rough sketching starts.">
+              我了解付款時間需在「開始繪製草稿前日內」付款完畢。
+            </span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" class="rule-check" />
+            <span data-zh="我同意完成的委託作品將作為公開範例（會打上滿版浮水印）。" data-en="I agree the finished piece will be displayed as a watermarked sample.">
+              我同意完成的委託作品將作為公開範例（會打上滿版浮水印）。
+            </span>
+          </label>
+          <div class="check-hint" id="checkStatusHint">
+            🔒 尚有 3 項未勾選，勾選完畢後即可點擊下方按鈕前往私訊
+          </div>
+        </div>
+
+        <div class="contact-links">
+          <a id="threadsLink" class="locked" href="https://www.threads.com/@yo.yo3802425?igshid=NTc4MTIwNjQ2YQ==" target="_blank" rel="noreferrer">
+            🧵 Threads（@yo.yo3802425）
+          </a>
+          <a id="igLink" class="locked" href="https://www.instagram.com/yo.yo20080714?gwpx=MWQycGhhYjA3ejFrbg%3D%3D&utm_source=qr" target="_blank" rel="noreferrer">
+            ◎ Instagram（@yo.yo20080714）
+          </a>
+        </div>
+
+        <div class="panel-footer-note">© 2026 HANJUKU EGG · 半熟蛋的非商業委託 · ALL ARTWORKS FOR DISPLAY ONLY</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 作品放大燈箱視窗 -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="作品放大檢視">
+    <div class="modal-box">
+      <button class="modal-close" id="modalClose" type="button" aria-label="關閉">×</button>
+      <div class="modal-art" id="modalArt" title="移動滑鼠或點擊可放大檢視細節">
+        <button type="button" class="modal-nav modal-prev" id="modalPrev" aria-label="上一張">‹</button>
+        <img id="modalImg" src="" alt="" />
+        <button type="button" class="modal-nav modal-next" id="modalNext" aria-label="下一張">›</button>
+      </div>
+      <div class="modal-meta">
+        <h3 id="modalTitle"></h3>
+        <div class="modal-right-meta">
+          <button type="button" class="btn-soft" id="modalZoomBtn" data-zh="🔍 放大檢視" data-en="🔍 Zoom">🔍 放大檢視</button>
+          <span class="modal-counter" id="modalCounter">1 / 15</span>
+        </div>
+      </div>
+      <p class="modal-desc" id="modalDesc"></p>
+      <p class="modal-tip" id="modalTip"
+         data-zh="💡 提示：滑鼠移至圖片上（或點擊圖片）可局部放大檢視筆觸細節，也可使用鍵盤 ← → 切換、Esc 關閉。"
+         data-en="💡 Tip: Hover or click the image to zoom in; use ← → keys to switch and Esc to close.">
+        💡 提示：滑鼠移至圖片上（或點擊圖片）可局部放大檢視筆觸細節，也可使用鍵盤 ← → 切換、Esc 關閉。
+      </p>
+    </div>
+  </div>
+
+  <!-- 提示氣泡 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ============================================================
+    // 1. 【創作者快速設定區】修改這裡就能快速更新排單狀態
+    //    state: 'open' (綠燈) | 'busy' (黃燈) | 'closed' (紅燈)
+    // ============================================================
+    const COMMISSION_STATUS = {
+      state: 'open',
+      zh: '12月非商業委託開放中 · 歡迎備齊資料私訊',
+      en: 'Dec Non-Commercial Commissions OPEN · DM with full refs'
+    };
+
+    // ============================================================
+    // 2. 本機作品資料表（15 張本機圖檔 ./assets/images/）
+    // ============================================================
+    const WORKS_DATA = [
+      // 雙人系列 (4)
+      { id: 'c1', cat: 'couple', tone: 't1', portrait: true, file: 'IMG_0788.jpg', titleZh: '雙人1', titleEn: 'Couple 1', subZh: '雙人委託範例', subEn: 'Couple Commission Sample', descZh: '非商業委託範例：雙人1（巴洛克珍珠畫框風格）', descEn: 'Non-commercial commission sample: Couple 1' },
+      { id: 'c2', cat: 'couple', tone: 't1', portrait: true, file: 'IMG_1396.jpg', titleZh: '雙人2', titleEn: 'Couple 2', subZh: '雙人委託範例', subEn: 'Couple Commission Sample', descZh: '非商業委託範例：雙人2（IMG_1396.jpg）', descEn: 'Non-commercial commission sample: Couple 2' },
+      { id: 'c3', cat: 'couple', tone: 't1', portrait: true, file: 'IMG_1397.jpg', titleZh: '雙人3', titleEn: 'Couple 3', subZh: '雙人委託範例', subEn: 'Couple Commission Sample', descZh: '非商業委託範例：雙人3（IMG_1397.jpg）', descEn: 'Non-commercial commission sample: Couple 3' },
+      { id: 'c4', cat: 'couple', tone: 't1', portrait: true, file: 'IMG_1399.jpg', titleZh: '雙人4', titleEn: 'Couple 4', subZh: '雙人委託範例', subEn: 'Couple Commission Sample', descZh: '非商業委託範例：雙人4（星塵互動構圖）', descEn: 'Non-commercial commission sample: Couple 4' },
+      // 組合包系列 (3)
+      { id: 'b1', cat: 'bundle', tone: 't3', portrait: true, file: 'IMG_0791.jpg', titleZh: '組合包1', titleEn: 'Bundle 1', subZh: '立繪＋愛心大頭＋Q版組合包', subEn: 'Full Body + Icons + Chibi Bundle', descZh: '非商業委託範例：組合包1（全身洋裝＋雙表情大頭＋Q版）', descEn: 'Non-commercial commission sample: Bundle 1' },
+      { id: 'b2', cat: 'bundle', tone: 't3', portrait: true, file: 'IMG_1225.jpg', titleZh: '組合包2', titleEn: 'Bundle 2', subZh: '多圖排版組合包範例', subEn: 'Illustration Bundle Sample', descZh: '非商業委託範例：組合包2（IMG_1225.jpg）', descEn: 'Non-commercial commission sample: Bundle 2' },
+      { id: 'b3', cat: 'bundle', tone: 't3', portrait: true, file: 'IMG_1226.jpg', titleZh: '組合包3', titleEn: 'Bundle 3', subZh: '多圖排版組合包範例', subEn: 'Illustration Bundle Sample', descZh: '非商業委託範例：組合包3（IMG_1226.jpg）', descEn: 'Non-commercial commission sample: Bundle 3' },
+      // 大頭系列 (8)
+      { id: 'h1', cat: 'headshot', tone: 't2', portrait: false, file: 'IMG_0916.jpg', titleZh: '大頭1', titleEn: 'Headshot 1', subZh: '大頭委託範例', subEn: 'Headshot Commission Sample', descZh: '非商業委託範例：大頭1（可愛貼紙拼貼風）', descEn: 'Non-commercial commission sample: Headshot 1' },
+      { id: 'h2', cat: 'headshot', tone: 't2', portrait: false, file: 'IMG_0915.jpg', titleZh: '大頭2', titleEn: 'Headshot 2', subZh: '大頭委託範例', subEn: 'Headshot Commission Sample', descZh: '非商業委託範例：大頭2（IMG_0915.jpg）', descEn: 'Non-commercial commission sample: Headshot 2' },
+      { id: 'h3', cat: 'headshot', tone: 't2', portrait: false, file: 'IMG_0842.jpg', titleZh: '大頭3', titleEn: 'Headshot 3', subZh: '大頭委託範例', subEn: 'Headshot Commission Sample', descZh: '非商業委託範例：大頭3（IMG_0842.jpg）', descEn: 'Non-commercial commission sample: Headshot 3' },
+      { id: 'h4', cat: 'headshot', tone: 't2', portrait: false, file: 'IMG_0840.jpg', titleZh: '大頭4', titleEn: 'Headshot 4', subZh: '大頭委託範例', subEn: 'Headshot Commission Sample', descZh: '非商業委託範例：大頭4（IMG_0840.jpg）', descEn: 'Non-commercial commission sample: Headshot 4' },
+      { id: 'h5', cat: 'headshot', tone: 't2', portrait: false, file: 'IMG_0839.jpg', titleZh: '大頭5', titleEn: 'Headshot 5', subZh: '大頭委託範例', subEn: 'Headshot Commission Sample', descZh: '非商業委託範例：大頭5（IMG_0839.jpg）', descEn: 'Non-commercial commission sample: Headshot 5' },
+      { id: 'h6', cat: 'headshot', tone: 't2', portrait: false, file: 'IMG_0841.jpg', titleZh: '大頭6', titleEn: 'Headshot 6', subZh: '大頭委託範例', subEn: 'Headshot Commission Sample', descZh: '非商業委託範例：大頭6（IMG_0841.jpg）', descEn: 'Non-commercial commission sample: Headshot 6' },
+      { id: 'h8', cat: 'headshot', tone: 't2', portrait: false, file: 'IMG_0838.jpg', titleZh: '大頭8', titleEn: 'Headshot 8', subZh: '大頭委託範例', subEn: 'Headshot Commission Sample', descZh: '非商業委託範例：大頭8（IMG_0838.jpg）', descEn: 'Non-commercial commission sample: Headshot 8' },
+      { id: 'h9', cat: 'headshot', tone: 't2', portrait: false, file: 'IMG_1395.jpg', titleZh: '大頭9', titleEn: 'Headshot 9', subZh: '大頭委託範例', subEn: 'Headshot Commission Sample', descZh: '非商業委託範例：大頭9（IMG_1395.jpg）', descEn: 'Non-commercial commission sample: Headshot 9' }
+    ];
+
+    const CAT_TAG = {
+      couple: 'COUPLE',
+      bundle: 'BUNDLE',
+      headshot: 'HEADSHOT'
+    };
+
+    // 全域狀態
+    let english = false;
+    let isNight = false;
+    let activeFilter = 'all';
+    let updateThreeTheme = () => {};
+    let updateThreeLabels = () => {};
+    let resetCameraView = () => {};
+
+    // ============================================================
+    // 3. 排單狀態與提示氣泡
+    // ============================================================
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    if (COMMISSION_STATUS.state === 'busy') statusDot.classList.add('busy');
+    if (COMMISSION_STATUS.state === 'closed') statusDot.classList.add('closed');
+
+    function renderStatusText() {
+      statusText.textContent = english ? COMMISSION_STATUS.en : COMMISSION_STATUS.zh;
+    }
+    renderStatusText();
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg),
+          () => fallbackCopy(text, successMsg)
+        );
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast(english ? 'Copy failed — please copy manually' : '複製失敗，請手動選取文字複製');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // ============================================================
+    // 4. 日／夜模式切換（同步介面與 3D 場景光影）
+    // ============================================================
+    const themeBtn = document.getElementById('themeBtn');
+    function updateThemeBtnLabel() {
+      if (isNight) {
+        themeBtn.textContent = english ? '☀️ Day' : '☀️ 白天';
+      } else {
+        themeBtn.textContent = english ? '🌙 Night' : '🌙 夜晚';
+      }
+    }
+
+    themeBtn.addEventListener('click', () => {
+      isNight = !isNight;
+      document.body.classList.toggle('night', isNight);
+      updateThemeBtnLabel();
+      updateThreeTheme(isNight);
+      showToast(
+        isNight
+          ? (english ? '🌙 Night mode on — lanterns lit!' : '🌙 已切換為星夜模式，小島燈火已點亮！')
+          : (english ? '☀️ Pastel daylight mode on!' : '☀️ 已切換為粉嫩日間模式！')
+      );
+    });
+    updateThemeBtnLabel();
+
+    // ============================================================
+    // 5. 中英文切換功能
+    // ============================================================
+    const langBtn = document.getElementById('langBtn');
+    function applyLanguage() {
+      document.documentElement.lang = english ? 'en' : 'zh-Hant';
+      document.querySelectorAll('[data-zh][data-en]').forEach((el) => {
+        el.innerHTML = english ? el.dataset.en : el.dataset.zh;
+      });
+      langBtn.textContent = english ? '中文 / EN' : 'EN / 中文';
+      renderStatusText();
+      updateThemeBtnLabel();
+      updateCalculator();
+      updateChecklistState();
+      renderWorksGrid();
+      updateThreeLabels();
+      if (modalEl.classList.contains('show')) {
+        renderModalCurrent();
+      }
+    }
+
+    langBtn.addEventListener('click', () => {
+      english = !english;
+      applyLanguage();
+    });
+
+    // ============================================================
+    // 6. 委託須知互動彩蛋 & 委託單模板複製
+    // ============================================================
+    const eggBtn = document.getElementById('eggBtn');
+    const eggBubble = document.getElementById('eggBubble');
+    const eggMessagesZh = [
+      '今天也要好好畫畫～歡迎逛逛委託範例 ♡',
+      '小提醒：設定圖越完整，草稿溝通越順暢喔！',
+      '謝謝你點開半熟蛋的網站，祝你有美好的一天 🍳',
+      '雙人互動超可愛，歡迎來找我畫你家的 CP 或親友！',
+      '記得付款要在開始畫草稿前日內完成喔～'
+    ];
+    const eggMessagesEn = [
+      'Happy drawing day! Feel free to explore the gallery ♡',
+      'Tip: Complete character sheets make sketching super smooth!',
+      'Thanks for visiting Hanjuku Egg Island 🍳',
+      'Couple illustrations are super fun — bring your OCs!',
+      'Remember: payment is due within the day before rough sketching.'
+    ];
+    let eggIdx = 0;
+
+    eggBtn.addEventListener('click', () => {
+      eggIdx = (eggIdx + 1) % eggMessagesZh.length;
+      eggBubble.textContent = english ? eggMessagesEn[eggIdx] : eggMessagesZh[eggIdx];
+      eggBtn.classList.remove('bounce');
+      void eggBtn.offsetWidth;
+      eggBtn.classList.add('bounce');
+    });
+
+    document.getElementById('copyTemplateBtn').addEventListener('click', () => {
+      const tplText = document.getElementById('commissionTemplate').innerText;
+      copyTextToClipboard(
+        tplText,
+        english ? '✅ Order template copied!' : '✅ 已複製委託單格式！可直接貼到私訊填寫'
+      );
+    });
+
+    // ============================================================
+    // 7. 互動式委託估價試算器
+    // ============================================================
+    let selectedTypeZh = '大頭';
+    let selectedTypeEn = 'Headshot';
+    let selectedBasePrice = 500;
+    let selectedMultZh = '單人 (×1)';
+    let selectedMultEn = 'Single (×1)';
+    let selectedMult = 1;
+
+    const calcSummaryText = document.getElementById('calcSummaryText');
+    const calcTotalPrice = document.getElementById('calcTotalPrice');
+
+    function updateCalculator() {
+      const total = selectedBasePrice * selectedMult;
+      const typeLabel = english ? selectedTypeEn : selectedTypeZh;
+      const multLabel = english ? selectedMultEn : selectedMultZh;
+      calcSummaryText.textContent = `${typeLabel}（NT$ ${selectedBasePrice}） × ${multLabel}`;
+      calcTotalPrice.textContent = `NT$ ${total.toLocaleString()}`;
+    }
+
+    document.querySelectorAll('#calcTypeGroup .calc-option').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#calcTypeGroup .calc-option').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedTypeZh = btn.dataset.name;
+        selectedTypeEn = btn.dataset.enName;
+        selectedBasePrice = Number(btn.dataset.price);
+        updateCalculator();
+      });
+    });
+
+    document.querySelectorAll('#calcCountGroup .calc-option').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#calcCountGroup .calc-option').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedMultZh = btn.dataset.label;
+        selectedMultEn = btn.dataset.enLabel;
+        selectedMult = Number(btn.dataset.mult);
+        updateCalculator();
+      });
+    });
+
+    document.getElementById('copyQuoteBtn').addEventListener('click', () => {
+      const total = selectedBasePrice * selectedMult;
+      const quoteStr = english
+        ? `Hi Hanjuku Egg! I'd like to request a non-commercial commission:\n• Scope: ${selectedTypeEn}\n• Characters: ${selectedMultEn}\n• Estimate: NT$ ${total}\n(Guidelines read & full references ready)`
+        : `你好半熟蛋！我想洽詢非商業委託：\n• 委託項目：${selectedTypeZh}\n• 人數計算：${selectedMultZh}\n• 試算金額：NT$ ${total}\n（已確認委託注意事項並備齊設定資料）`;
+      copyTextToClipboard(
+        quoteStr,
+        english ? '📋 Quote copied! Ready to paste in DM.' : '📋 已複製估價明細！快去私訊半熟蛋吧'
+      );
+    });
+    updateCalculator();
+
+    // ============================================================
+    // 8. 委託範例作品集渲染、分類篩選、燈箱與局部放大鏡
+    // ============================================================
+    const workGrid = document.getElementById('workGrid');
+    const filterBtns = document.querySelectorAll('.filter');
+
+    function getFilteredWorks() {
+      if (activeFilter === 'all') return WORKS_DATA;
+      return WORKS_DATA.filter((w) => w.cat === activeFilter);
+    }
+
+    function renderWorksGrid() {
+      const items = getFilteredWorks();
+      workGrid.innerHTML = '';
+
+      items.forEach((item, idx) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'work';
+        card.dataset.index = String(idx);
+
+        const title = english ? item.titleEn : item.titleZh;
+        const sub = english ? item.subEn : item.subZh;
+        const tag = `${CAT_TAG[item.cat]} · ${item.file}`;
+
+        card.innerHTML = `
+          <div class="thumb ${item.tone} ${item.portrait ? 'portrait' : ''}">
+            <img src="./assets/images/${item.file}" alt="${title}" loading="lazy" draggable="false" />
+            <span class="thumb-badge">VIEW ↗</span>
+          </div>
+          <div class="work-info">
+            <small>${tag}</small>
+            <h3>${title}</h3>
+            <p>${sub}</p>
+          </div>
+        `;
+
+        card.addEventListener('click', () => openLightbox(idx));
+        workGrid.appendChild(card);
+      });
+    }
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        renderWorksGrid();
+      });
+    });
+
+    // 燈箱與局部放大鏡
+    const modalEl = document.getElementById('modal');
+    const modalCloseBtn = document.getElementById('modalClose');
+    const modalArt = document.getElementById('modalArt');
+    const modalImg = document.getElementById('modalImg');
+    const modalPrev = document.getElementById('modalPrev');
+    const modalNext = document.getElementById('modalNext');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalCounter = document.getElementById('modalCounter');
+    const modalZoomBtn = document.getElementById('modalZoomBtn');
+
+    let modalList = [];
+    let modalIdx = 0;
+    let zoomLocked = false;
+
+    function resetModalZoom() {
+      zoomLocked = false;
+      modalArt.classList.remove('is-zoomed');
+      modalImg.style.transformOrigin = 'center center';
+      modalImg.style.transform = 'scale(1)';
+      modalZoomBtn.textContent = english ? '🔍 Zoom' : '🔍 放大檢視';
+    }
+
+    function applyZoomAt(clientX, clientY) {
+      const rect = modalArt.getBoundingClientRect();
+      const px = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+      const py = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
+      modalImg.style.transformOrigin = `${px}% ${py}%`;
+      modalImg.style.transform = 'scale(2.15)';
+      modalArt.classList.add('is-zoomed');
+    }
+
+    function renderModalCurrent() {
+      const item = modalList[modalIdx];
+      if (!item) return;
+      modalImg.src = `./assets/images/${item.file}`;
+      modalImg.alt = english ? item.titleEn : item.titleZh;
+      modalTitle.textContent = english ? item.titleEn : item.titleZh;
+      modalDesc.textContent = english ? item.descEn : item.descZh;
+      modalCounter.textContent = `${modalIdx + 1} / ${modalList.length}`;
+      resetModalZoom();
+    }
+
+    function openLightbox(index) {
+      modalList = getFilteredWorks();
+      modalIdx = Math.max(0, Math.min(index, modalList.length - 1));
+      renderModalCurrent();
+      modalEl.classList.add('show');
+    }
+
+    function closeLightbox() {
+      modalEl.classList.remove('show');
+      resetModalZoom();
+    }
+
+    function stepLightbox(delta) {
+      if (!modalList.length) return;
+      modalIdx = (modalIdx + delta + modalList.length) % modalList.length;
+      renderModalCurrent();
+    }
+
+    modalPrev.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepLightbox(-1);
+    });
+    modalNext.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepLightbox(1);
+    });
+    modalCloseBtn.addEventListener('click', closeLightbox);
+    modalEl.addEventListener('click', (e) => {
+      if (e.target === modalEl) closeLightbox();
+    });
+
+    // 滑鼠懸停局部放大（桌面）+ 點擊切換（桌機／手機皆可用）
+    modalArt.addEventListener('mousemove', (e) => {
+      if (e.target.closest('.modal-nav')) return;
+      if (window.matchMedia('(hover: hover)').matches || zoomLocked) {
+        applyZoomAt(e.clientX, e.clientY);
+      }
+    });
+
+    modalArt.addEventListener('mouseleave', () => {
+      if (!zoomLocked) {
+        modalImg.style.transform = 'scale(1)';
+        modalArt.classList.remove('is-zoomed');
+      }
+    });
+
+    modalArt.addEventListener('click', (e) => {
+      if (e.target.closest('.modal-nav')) return;
+      zoomLocked = !zoomLocked;
+      if (zoomLocked) {
+        applyZoomAt(e.clientX, e.clientY);
+        modalZoomBtn.textContent = english ? '🔎 Reset' : '🔎 還原比例';
+      } else {
+        resetModalZoom();
+      }
+    });
+
+    modalZoomBtn.addEventListener('click', () => {
+      zoomLocked = !zoomLocked;
+      if (zoomLocked) {
+        modalImg.style.transformOrigin = 'center center';
+        modalImg.style.transform = 'scale(2.0)';
+        modalArt.classList.add('is-zoomed');
+        modalZoomBtn.textContent = english ? '🔎 Reset' : '🔎 還原比例';
+      } else {
+        resetModalZoom();
+      }
+    });
+
+    // 友善右鍵保護提醒（僅針對作品圖）
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target.tagName === 'IMG') {
+        e.preventDefault();
+        showToast(english ? '🎨 Artworks are for display only ♡' : '🎨 委託範例僅供展示，請勿未經允許轉載或存圖 ♡');
+      }
+    });
+
+    renderWorksGrid();
+
+    // ============================================================
+    // 9. 委託前確認勾選清單解鎖社群連結
+    // ============================================================
+    const ruleChecks = document.querySelectorAll('.rule-check');
+    const checkStatusHint = document.getElementById('checkStatusHint');
+    const threadsLink = document.getElementById('threadsLink');
+    const igLink = document.getElementById('igLink');
+    let wasUnlocked = false;
+
+    function updateChecklistState() {
+      const total = ruleChecks.length;
+      const checkedCount = [...ruleChecks].filter((c) => c.checked).length;
+      const remaining = total - checkedCount;
+
+      if (remaining === 0) {
+        checkStatusHint.textContent = english
+          ? '🎉 All checked! Threads & Instagram links are now unlocked.'
+          : '🎉 感謝確認！下方 Threads 與 Instagram 傳送門已解鎖';
+        checkStatusHint.style.color = '#4d9668';
+        threadsLink.classList.remove('locked');
+        threadsLink.classList.add('unlocked');
+        igLink.classList.remove('locked');
+        igLink.classList.add('unlocked');
+        if (!wasUnlocked) {
+          showToast(english ? '🔓 Social links unlocked!' : '🔓 社群傳送門已解鎖！');
+          wasUnlocked = true;
+        }
+      } else {
+        wasUnlocked = false;
+        checkStatusHint.textContent = english
+          ? `🔒 ${remaining} item(s) left to check before unlocking DM links.`
+          : `🔒 尚有 ${remaining} 項未勾選，勾選完畢後即可點擊下方按鈕前往私訊`;
+        checkStatusHint.style.color = '#b77d89';
+        threadsLink.classList.add('locked');
+        threadsLink.classList.remove('unlocked');
+        igLink.classList.add('locked');
+        igLink.classList.remove('unlocked');
+      }
+    }
+
+    ruleChecks.forEach((cb) => cb.addEventListener('change', updateChecklistState));
+    updateChecklistState();
+
+    // ============================================================
+    // 10. 商店彈出視窗與頂部／底部導覽控制
+    // ============================================================
+    const shopOverlay = document.getElementById('shopOverlay');
+    const shopPanel = document.getElementById('shopPanel');
+    const panelClose = document.getElementById('panelClose');
+    const shopViews = document.querySelectorAll('.shop-panel section');
+    const shopTriggers = document.querySelectorAll('[data-open-shop]');
+
+    function openShop(shopId) {
+      shopViews.forEach((sec) => sec.classList.remove('active-shop'));
+      shopTriggers.forEach((el) => {
+        el.classList.toggle('active', el.dataset.openShop === shopId);
+      });
+      const target = document.getElementById(shopId);
+      if (target) {
+        target.classList.add('active-shop');
+        shopOverlay.classList.add('open');
+        shopPanel.scrollTop = 0;
+      }
+    }
+
+    function backToIsland() {
+      shopOverlay.classList.remove('open');
+      shopTriggers.forEach((el) => el.classList.remove('active'));
+    }
+
+    shopTriggers.forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        openShop(el.dataset.openShop);
+      });
+    });
+
+    panelClose.addEventListener('click', backToIsland);
+    shopOverlay.addEventListener('click', (e) => {
+      if (e.target === shopOverlay) backToIsland();
+    });
+
+    document.getElementById('brandHome').addEventListener('click', (e) => {
+      e.preventDefault();
+      backToIsland();
+      resetCameraView();
+    });
+
+    document.getElementById('resetCamBtn').addEventListener('click', () => {
+      resetCameraView();
+      showToast(english ? '↺ Island view reset' : '↺ 已重置小島視角');
+    });
+
+    // 鍵盤快捷鍵（Esc 關閉燈箱／彈窗，左右鍵切換作品）
+    window.addEventListener('keydown', (e) => {
+      if (modalEl.classList.contains('show')) {
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft') stepLightbox(-1);
+        else if (e.key === 'ArrowRight') stepLightbox(1);
+        return;
+      }
+      if (e.key === 'Escape' && shopOverlay.classList.contains('open')) {
+        backToIsland();
+      }
+    });
+
+    // ============================================================
+    // 11. 全螢幕 Three.js 3D 半熟蛋迷你互動小島
+    // ============================================================
+    function createLabelTexture(text, bgHex, borderHex, textHex) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      // 圓角膠囊底色
+      const pad = 16;
+      const r = 46;
+      const x = pad;
+      const y = 20;
+      const w = c.width - pad * 2;
+      const h = 88;
+
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+
+      ctx.fillStyle = bgHex;
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = borderHex;
+      ctx.stroke();
+
+      ctx.font = '600 38px "DM Sans", "Noto Serif TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillStyle = textHex;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, c.width / 2, y + h / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function initWorld3D() {
+      const container = document.getElementById('world3d');
+      const canvas = document.getElementById('worldCanvas');
+      const hoverLabel = document.getElementById('hoverLabel');
+      const eggSpeech = document.getElementById('eggWorldSpeech');
+      const fallback = document.getElementById('webglFallback');
+
+      if (!container || !canvas || typeof THREE === 'undefined') {
+        if (fallback) fallback.style.display = 'flex';
+        return;
+      }
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      } catch (err) {
+        if (fallback) fallback.style.display = 'flex';
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 120);
+      let camDistance = 16.5;
+      let targetDistance = 16.5;
+      let camPitch = 0.46;
+      let targetPitch = 0.46;
+      let targetRotY = 0.42;
+
+      function syncCamera() {
+        camera.position.set(
+          0,
+          Math.sin(camPitch) * camDistance + 0.35,
+          Math.cos(camPitch) * camDistance
+        );
+        camera.lookAt(0, 0.25, 0);
+      }
+      syncCamera();
+
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      // 燈光系統（柔和立體光影，保留粉嫩層次不過曝）
+      const ambientLight = new THREE.AmbientLight(0xffeef3, 0.52);
+      scene.add(ambientLight);
+
+      const hemiLight = new THREE.HemisphereLight(0xfff9fb, 0xd999aa, 0.3);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff7ea, 0.72);
+      sunLight.position.set(9, 14, 10);
+      scene.add(sunLight);
+
+      const nightLamp = new THREE.PointLight(0xffb56b, 0, 22);
+      nightLamp.position.set(0, 4.8, 2);
+      scene.add(nightLamp);
+
+      // 主小島群組
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      // 粉嫩低多邊形浮空島（雙層立體岩底＋柔和草地頂面）
+      const islandLower = new THREE.Mesh(
+        new THREE.ConeGeometry(3.35, 2.25, 10),
+        new THREE.MeshStandardMaterial({ color: 0xcf8094, roughness: 0.88, flatShading: true })
+      );
+      islandLower.rotation.x = Math.PI;
+      islandLower.position.y = -2.35;
+      worldGroup.add(islandLower);
+
+      const islandBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.65, 3.35, 1.75, 14),
+        new THREE.MeshStandardMaterial({ color: 0xe39fb1, roughness: 0.82, flatShading: true })
+      );
+      islandBase.position.y = -0.88;
+      worldGroup.add(islandBase);
+
+      const islandTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.8, 5.65, 0.36, 14),
+        new THREE.MeshStandardMaterial({ color: 0xf7dfe6, roughness: 0.85, flatShading: true })
+      );
+      islandTop.position.y = 0.1;
+      worldGroup.add(islandTop);
+
+      // 中央環形小河
+      const riverMat = new THREE.MeshStandardMaterial({
+        color: 0x7ac7e4,
+        roughness: 0.28,
+        metalness: 0.08
+      });
+      const riverRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.32, 0.27, 10, 32),
+        riverMat
+      );
+      riverRing.rotation.x = Math.PI / 2;
+      riverRing.position.y = 0.23;
+      worldGroup.add(riverRing);
+
+      // 兩座可愛小木橋橫跨環形河
+      [0.5, 3.64].forEach((ang) => {
+        const bridge = new THREE.Group();
+        bridge.position.set(Math.cos(ang) * 2.32, 0.36, Math.sin(ang) * 2.32);
+        bridge.lookAt(0, 0.36, 0);
+        const plank = new THREE.Mesh(
+          new THREE.BoxGeometry(0.62, 0.1, 0.92),
+          new THREE.MeshStandardMaterial({ color: 0xc88d6e, roughness: 0.78 })
+        );
+        bridge.add(plank);
+        [-0.27, 0.27].forEach((rx) => {
+          const rail = new THREE.Mesh(
+            new THREE.BoxGeometry(0.06, 0.22, 0.88),
+            new THREE.MeshStandardMaterial({ color: 0xa66c52, roughness: 0.78 })
+          );
+          rail.position.set(rx, 0.14, 0);
+          bridge.add(rail);
+        });
+        worldGroup.add(bridge);
+      });
+
+      // 中央玫瑰小圓台 + 漂浮 3D 半熟蛋主角（可點擊互動！）
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.38, 1.54, 0.32, 16),
+        new THREE.MeshStandardMaterial({ color: 0xe6a6b7, roughness: 0.72 })
+      );
+      pedestal.position.y = 0.34;
+      worldGroup.add(pedestal);
+
+      const eggGroup = new THREE.Group();
+      eggGroup.position.set(0, 1.58, 0);
+
+      const whiteGeo = new THREE.SphereGeometry(1.12, 22, 22);
+      whiteGeo.scale(1.16, 0.42, 0.96);
+      const eggWhite = new THREE.Mesh(
+        whiteGeo,
+        new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.34 })
+      );
+      eggWhite.userData = { isEgg: true };
+      eggGroup.add(eggWhite);
+
+      const yolkMat = new THREE.MeshStandardMaterial({
+        color: 0xffa630,
+        roughness: 0.26,
+        emissive: 0x4a2000,
+        emissiveIntensity: 0.28
+      });
+      const eggYolk = new THREE.Mesh(
+        new THREE.SphereGeometry(0.56, 22, 22),
+        yolkMat
+      );
+      eggYolk.scale.set(1, 0.72, 1);
+      eggYolk.position.y = 0.3;
+      eggYolk.userData = { isEgg: true };
+      eggGroup.add(eggYolk);
+
+      // 可愛小腮紅與亮點眼睛（讓半熟蛋更有靈魂）
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x5c3a42 });
+      const blushMat = new THREE.MeshBasicMaterial({ color: 0xff8fa3 });
+      [-0.18, 0.18].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), eyeMat);
+        eye.position.set(ex, 0.45, 0.48);
+        eggGroup.add(eye);
+
+        const blush = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), blushMat);
+        blush.scale.set(1.3, 0.7, 0.5);
+        blush.position.set(ex * 1.65, 0.36, 0.48);
+        eggGroup.add(blush);
+      });
+
+      worldGroup.add(eggGroup);
+
+      // 4 棟可點擊的 3D 商店小房子
+      const shopDefs = [
+        { id: 'about',   zh: '🏠 委託須知小屋', en: '🏠 Guidelines',   roof: 0xc94d6d, wall: 0xffd9e2, door: 0x8a3149, awning: 0xe87d98, angle: 0.5 },
+        { id: 'pricing', zh: '🏪 價目＆試算商店', en: '🏪 Pricing',     roof: 0xd4631e, wall: 0xffdfc6, door: 0x8c3f11, awning: 0xf09756, angle: 2.07 },
+        { id: 'works',   zh: '🎨 委託範例畫廊', en: '🎨 Samples (15)', roof: 0x734499, wall: 0xe2d2f2, door: 0x4a2966, awning: 0xa47cc7, angle: 3.64 },
+        { id: 'contact', zh: '📬 聯絡售票亭',   en: '📬 Contact',      roof: 0x2f6f99, wall: 0xcde4f5, door: 0x1e4866, awning: 0x67a7d1, angle: 5.21 }
+      ];
+
+      const clickableMeshes = [eggWhite, eggYolk];
+      const windowMats = [];
+      const lanternMats = [];
+      const shopGroups = [];
+      const shopSprites = [];
+
+      shopDefs.forEach((cfg) => {
+        const g = new THREE.Group();
+        const radius = 3.85;
+        g.position.set(Math.cos(cfg.angle) * radius, 0.28, Math.sin(cfg.angle) * radius);
+        g.lookAt(0, 0.28, 0);
+        g.rotateY(Math.PI);
+
+        // 牆身
+        const wall = new THREE.Mesh(
+          new THREE.BoxGeometry(1.48, 1.14, 1.34),
+          new THREE.MeshStandardMaterial({ color: cfg.wall, roughness: 0.58 })
+        );
+        wall.position.y = 0.57;
+        wall.userData = { shopId: cfg.id, cfg, group: g };
+        g.add(wall);
+        clickableMeshes.push(wall);
+
+        // 尖頂屋頂
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(1.36, 0.98, 4),
+          new THREE.MeshStandardMaterial({ color: cfg.roof, roughness: 0.42, flatShading: true })
+        );
+        roof.position.y = 1.6;
+        roof.rotation.y = Math.PI / 4;
+        roof.userData = { shopId: cfg.id, cfg, group: g };
+        g.add(roof);
+        clickableMeshes.push(roof);
+
+        // 小煙囪
+        const chimney = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.52, 0.24),
+          new THREE.MeshStandardMaterial({ color: cfg.door, roughness: 0.6 })
+        );
+        chimney.position.set(0.42, 1.68, -0.22);
+        g.add(chimney);
+
+        // 大門與遮雨棚
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.62, 0.08),
+          new THREE.MeshStandardMaterial({ color: cfg.door, roughness: 0.45 })
+        );
+        door.position.set(0, 0.31, 0.69);
+        g.add(door);
+
+        const awning = new THREE.Mesh(
+          new THREE.BoxGeometry(0.76, 0.12, 0.34),
+          new THREE.MeshStandardMaterial({ color: cfg.awning, roughness: 0.45 })
+        );
+        awning.position.set(0, 0.72, 0.8);
+        awning.rotation.x = 0.25;
+        g.add(awning);
+
+        // 左右發光窗戶
+        const wMat = new THREE.MeshStandardMaterial({
+          color: 0xfff8d6,
+          emissive: 0xffc44d,
+          emissiveIntensity: 0.3,
+          roughness: 0.25
+        });
+        windowMats.push(wMat);
+
+        [-0.45, 0.45].forEach((wx) => {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.06), wMat);
+          win.position.set(wx, 0.74, 0.69);
+          g.add(win);
+        });
+
+        // 漂浮 3D 招牌標籤
+        const spriteMat = new THREE.SpriteMaterial({
+          map: createLabelTexture(cfg.zh, 'rgba(255,253,253,0.92)', '#e9cbd1', '#654750'),
+          transparent: true,
+          depthTest: false
+        });
+        const sprite = new THREE.Sprite(spriteMat);
+        sprite.position.set(0, 2.48, 0);
+        sprite.scale.set(1.92, 0.48, 1);
+        sprite.renderOrder = 5;
+        g.add(sprite);
+        shopSprites.push({ sprite, cfg });
+
+        g.userData = { shopId: cfg.id, baseY: 0.28 };
+        shopGroups.push(g);
+        worldGroup.add(g);
+      });
+
+      // 粉嫩低多邊形小樹＋夜景小路燈＋小花叢
+      [1.28, 2.85, 4.42, 6.0].forEach((a) => {
+        const tree = new THREE.Group();
+        tree.position.set(Math.cos(a) * 4.55, 0.28, Math.sin(a) * 4.55);
+
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.13, 0.54, 6),
+          new THREE.MeshStandardMaterial({ color: 0xb68973, flatShading: true })
+        );
+        trunk.position.y = 0.27;
+        tree.add(trunk);
+
+        const foliage1 = new THREE.Mesh(
+          new THREE.ConeGeometry(0.5, 0.96, 7),
+          new THREE.MeshStandardMaterial({ color: 0xe39cb4, flatShading: true })
+        );
+        foliage1.position.y = 0.88;
+        tree.add(foliage1);
+
+        const foliage2 = new THREE.Mesh(
+          new THREE.ConeGeometry(0.36, 0.72, 7),
+          new THREE.MeshStandardMaterial({ color: 0xf0bacd, flatShading: true })
+        );
+        foliage2.position.y = 1.32;
+        tree.add(foliage2);
+
+        worldGroup.add(tree);
+
+        // 小路燈（夜晚亮起暖金光）
+        const lampAngle = a + 0.34;
+        const lamp = new THREE.Group();
+        lamp.position.set(Math.cos(lampAngle) * 3.15, 0.28, Math.sin(lampAngle) * 3.15);
+
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.035, 0.045, 0.88, 6),
+          new THREE.MeshStandardMaterial({ color: 0x7c6068 })
+        );
+        pole.position.y = 0.44;
+        lamp.add(pole);
+
+        const bulbMat = new THREE.MeshStandardMaterial({
+          color: 0xfff8dc,
+          emissive: 0xffc766,
+          emissiveIntensity: 0.2
+        });
+        lanternMats.push(bulbMat);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), bulbMat);
+        bulb.position.y = 0.92;
+        lamp.add(bulb);
+        worldGroup.add(lamp);
+      });
+
+      // 飄浮軟綿綿雲朵
+      const cloudGroup = new THREE.Group();
+      const cloudMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.9,
+        transparent: true,
+        opacity: 0.88
+      });
+      const cloudPositions = [
+        [-6.2, 3.8, -3.5, 1.0],
+        [6.5, 4.4, -2.5, 0.85],
+        [-3.2, 5.2, -5.8, 0.75],
+        [4.5, 3.2, 4.6, 0.65]
+      ];
+      cloudPositions.forEach(([cx, cy, cz, sc]) => {
+        const cl = new THREE.Group();
+        cl.position.set(cx, cy, cz);
+        cl.scale.setScalar(sc);
+        [
+          [0, 0, 0, 0.65],
+          [-0.55, -0.1, 0.08, 0.46],
+          [0.56, -0.08, -0.05, 0.5]
+        ].forEach(([px, py, pz, rad]) => {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 12), cloudMat);
+          puff.position.set(px, py, pz);
+          cl.add(puff);
+        });
+        cloudGroup.add(cl);
+      });
+      scene.add(cloudGroup);
+
+      // 飄浮櫻花／星空粒子
+      const pCount = 90;
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 20;
+        pPos[i * 3 + 1] = Math.random() * 10 - 1.5;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 16;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0xd99eaa, size: 0.16, transparent: true, opacity: 0.82 });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      // 更新 3D 招牌文字（語言或日夜切換時重繪）
+      updateThreeLabels = () => {
+        const bg = isNight ? 'rgba(43,34,52,0.92)' : 'rgba(255,253,253,0.92)';
+        const border = isNight ? '#705880' : '#e9cbd1';
+        const txt = isNight ? '#fbe6ec' : '#654750';
+        shopSprites.forEach(({ sprite, cfg }) => {
+          if (sprite.material.map) sprite.material.map.dispose();
+          sprite.material.map = createLabelTexture(english ? cfg.en : cfg.zh, bg, border, txt);
+          sprite.material.needsUpdate = true;
+        });
+      };
+
+      // 日夜模式連動 3D 光影
+      updateThreeTheme = (night) => {
+        if (night) {
+          ambientLight.color.setHex(0x6e5b82);
+          ambientLight.intensity = 0.56;
+          hemiLight.intensity = 0.25;
+          sunLight.intensity = 0.28;
+          nightLamp.intensity = 1.85;
+          riverMat.color.setHex(0x527a9c);
+          cloudMat.opacity = 0.26;
+          pMat.color.setHex(0xffe7a8);
+          pMat.size = 0.21;
+          yolkMat.emissive.setHex(0x9a4a00);
+          yolkMat.emissiveIntensity = 0.82;
+          windowMats.forEach((m) => {
+            m.color.setHex(0xffe7a8);
+            m.emissive.setHex(0xffb84d);
+            m.emissiveIntensity = 1.55;
+          });
+          lanternMats.forEach((m) => {
+            m.emissiveIntensity = 1.9;
+          });
+        } else {
+          ambientLight.color.setHex(0xffeef3);
+          ambientLight.intensity = 0.52;
+          hemiLight.intensity = 0.3;
+          sunLight.intensity = 0.72;
+          nightLamp.intensity = 0;
+          riverMat.color.setHex(0x7ac7e4);
+          cloudMat.opacity = 0.86;
+          pMat.color.setHex(0xd99eaa);
+          pMat.size = 0.16;
+          yolkMat.emissive.setHex(0x4a2000);
+          yolkMat.emissiveIntensity = 0.28;
+          windowMats.forEach((m) => {
+            m.color.setHex(0xfff8d6);
+            m.emissive.setHex(0xffc44d);
+            m.emissiveIntensity = 0.3;
+          });
+          lanternMats.forEach((m) => {
+            m.emissiveIntensity = 0.2;
+          });
+        }
+        updateThreeLabels();
+      };
+
+      resetCameraView = () => {
+        targetDistance = 16.5;
+        targetPitch = 0.46;
+        targetRotY = 0.42;
+      };
+
+      // 半熟蛋點擊彈跳與隨機台詞
+      let eggBounceVel = 0;
+      let eggSpeechTimer;
+      function triggerWorldEggReaction() {
+        eggBounceVel = 0.22;
+        eggIdx = (eggIdx + 1) % eggMessagesZh.length;
+        eggSpeech.textContent = '🍳 ' + (english ? eggMessagesEn[eggIdx] : eggMessagesZh[eggIdx]);
+        eggSpeech.classList.add('show');
+        clearTimeout(eggSpeechTimer);
+        eggSpeechTimer = setTimeout(() => eggSpeech.classList.remove('show'), 2800);
+      }
+
+      // 拖曳旋轉 + 滾輪縮放 + Raycaster 點擊 3D 小房子與半熟蛋
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let isDragging = false;
+      let movedDist = 0;
+      let prevX = 0;
+      let prevY = 0;
+      let hoveredGroup = null;
+      let hoveredEgg = false;
+
+      const getIntersects = (clientX, clientY) => {
+        pointer.x = (clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        return raycaster.intersectObjects(clickableMeshes, false);
+      };
+
+      container.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        movedDist = 0;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (isDragging) {
+          const dx = e.clientX - prevX;
+          const dy = e.clientY - prevY;
+          movedDist += Math.hypot(dx, dy);
+          targetRotY += dx * 0.008;
+          targetPitch = Math.max(0.24, Math.min(0.78, targetPitch + dy * 0.0035));
+          prevX = e.clientX;
+          prevY = e.clientY;
+        }
+
+        if (shopOverlay.classList.contains('open') || modalEl.classList.contains('show')) {
+          hoverLabel.style.display = 'none';
+          return;
+        }
+
+        const hits = getIntersects(e.clientX, e.clientY);
+        if (hits.length > 0) {
+          const ud = hits[0].object.userData;
+          if (ud.isEgg) {
+            hoveredGroup = null;
+            hoveredEgg = true;
+            container.style.cursor = 'pointer';
+            hoverLabel.textContent = english ? '🍳 Hanjuku Egg · Click me!' : '🍳 半熟蛋 · 點點我互動！';
+          } else {
+            hoveredGroup = ud.group;
+            hoveredEgg = false;
+            container.style.cursor = 'pointer';
+            const lbl = english ? ud.cfg.en : ud.cfg.zh;
+            hoverLabel.textContent = lbl + (english ? ' · Click to enter' : ' · 點擊進入');
+          }
+          hoverLabel.style.left = e.clientX + 'px';
+          hoverLabel.style.top = e.clientY + 'px';
+          hoverLabel.style.display = 'block';
+        } else {
+          hoveredGroup = null;
+          hoveredEgg = false;
+          container.style.cursor = isDragging ? 'grabbing' : 'grab';
+          hoverLabel.style.display = 'none';
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (isDragging && movedDist < 7 && !shopOverlay.classList.contains('open') && !modalEl.classList.contains('show')) {
+          const hits = getIntersects(e.clientX, e.clientY);
+          if (hits.length > 0) {
+            const ud = hits[0].object.userData;
+            if (ud.isEgg) {
+              triggerWorldEggReaction();
+            } else if (ud.shopId) {
+              openShop(ud.shopId);
+            }
+          }
+        }
+        isDragging = false;
+      });
+
+      container.addEventListener('wheel', (e) => {
+        if (shopOverlay.classList.contains('open') || modalEl.classList.contains('show')) return;
+        e.preventDefault();
+        targetDistance = Math.max(9.5, Math.min(18.5, targetDistance + e.deltaY * 0.008));
+      }, { passive: false });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // 動畫迴圈
+      const clock = new THREE.Clock();
+      const targetScaleVec = new THREE.Vector3();
+      let eggExtraY = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        if (!isDragging && !hoveredGroup && !hoveredEgg && !shopOverlay.classList.contains('open')) {
+          targetRotY += 0.0018;
+        }
+
+        worldGroup.rotation.y += (targetRotY - worldGroup.rotation.y) * 0.08;
+        worldGroup.position.y = Math.sin(t * 1.1) * 0.13;
+
+        camDistance += (targetDistance - camDistance) * 0.09;
+        camPitch += (targetPitch - camPitch) * 0.09;
+        syncCamera();
+
+        // 半熟蛋漂浮與點擊彈跳物理
+        eggExtraY += eggBounceVel;
+        eggBounceVel -= eggExtraY * 0.14;
+        eggBounceVel *= 0.82;
+        eggGroup.position.y = 1.58 + Math.sin(t * 2.0) * 0.15 + eggExtraY;
+        eggGroup.rotation.y = Math.sin(t * 0.7) * 0.25;
+        const eggS = hoveredEgg ? 1.12 : 1.0;
+        eggGroup.scale.lerp(targetScaleVec.set(eggS, eggS, eggS), 0.14);
+
+        // 商店懸停放大與微跳
+        shopGroups.forEach((g) => {
+          const isHov = g === hoveredGroup;
+          const s = isHov ? 1.14 : 1.0;
+          g.scale.lerp(targetScaleVec.set(s, s, s), 0.14);
+          g.position.y += ((isHov ? g.userData.baseY + 0.14 : g.userData.baseY) - g.position.y) * 0.14;
+        });
+
+        // 雲朵緩慢漂移與粒子旋轉
+        cloudGroup.rotation.y = t * 0.025;
+        particles.rotation.y = t * 0.035;
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    window.addEventListener('load', initWorld3D);
+  </script>
+</body>
+</html>
