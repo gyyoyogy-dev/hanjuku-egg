@@ -1,0 +1,3690 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>半熟蛋的非商業委託 | Hanjuku Egg</title>
+  <meta name="description" content="半熟蛋的非商業委託：手繪粉彩 3D 互動展間長廊、陽台曬衣繩作品畫廊、雲端紙飛機委託須知、3D 價目旋轉塔與波浪碼頭聯絡區。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="./assets/js/three.min.js"></script>
+  <style>
+    /* ==========================================
+       保留原本半熟蛋粉嫩主色系 × 手繪紙張美學
+       ========================================== */
+    :root {
+      --pink: #e8aeb9;
+      --pink-dark: #d99eaa;
+      --pink-deep: #c57688;
+      --pink-cta: #a94763;
+      --pink-cta-hover: #8e344e;
+      --deep: #754d57;
+      --heading: #5f3943;
+      --pale: #fff4f5;
+      --pale-soft: #fff8f9;
+      --surface: #fffdfd;
+      --paper: #fffafa;
+      --ink: #4a3339;
+      --muted: #7c6067;
+      --line: #ebd2d7;
+      --stroke: #754d57;
+      --yolk: #ffaa33;
+      --shadow-paper: 0 10px 26px rgba(117, 77, 87, 0.16);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--pale-soft);
+      color: var(--ink);
+      font-family: 'DM Sans', 'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    :focus-visible { outline: 2.5px solid var(--pink-cta); outline-offset: 2px; }
+
+    /* ==========================================
+       全螢幕 WebGL 3D 畫布
+       ========================================== */
+    #stage3d {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+      touch-action: none;
+      background: var(--pale-soft);
+      transition: background 0.45s ease;
+    }
+
+    #stageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 手繪紙張撕裂邊緣風格共用類 */
+    .paper-scrap {
+      background:
+        radial-gradient(circle at 18% 20%, rgba(232, 174, 185, 0.14), transparent 55%),
+        radial-gradient(circle at 82% 78%, rgba(217, 158, 170, 0.12), transparent 50%),
+        var(--paper);
+      border: 1.5px solid var(--stroke);
+      box-shadow: 3px 3px 0 rgba(117, 77, 87, 0.18), var(--shadow-paper);
+      border-radius: 5px 10px 7px 11px / 9px 6px 10px 6px;
+      color: var(--heading);
+    }
+
+    /* ==========================================
+       撕紙雙開門轉場幕布（Signature Curtain）
+       ========================================== */
+    .curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .curtain.blocking {
+      pointer-events: auto;
+    }
+
+    .curtain-half {
+      position: relative;
+      width: 50%;
+      height: 100%;
+      background:
+        repeating-linear-gradient(125deg, rgba(232, 174, 185, 0.06) 0 18px, transparent 18px 36px),
+        radial-gradient(circle at 50% 45%, #fff9fa 0%, #ffeff2 100%);
+      transition: transform 0.72s cubic-bezier(0.76, 0, 0.24, 1);
+      will-change: transform;
+    }
+
+    .curtain-left {
+      transform: translateX(0);
+      border-right: 2px dashed rgba(117, 77, 87, 0.45);
+      box-shadow: 8px 0 28px rgba(117, 77, 87, 0.16);
+    }
+
+    .curtain-right {
+      transform: translateX(0);
+      border-left: 2px dashed rgba(117, 77, 87, 0.45);
+      box-shadow: -8px 0 28px rgba(117, 77, 87, 0.16);
+    }
+
+    .curtain.open .curtain-left { transform: translateX(-106%); }
+    .curtain.open .curtain-right { transform: translateX(106%); }
+
+    /* 中央撕裂鋸齒線與載入圈 */
+    .curtain-seam {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 28px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .curtain.open .curtain-seam { opacity: 0; }
+
+    .curtain-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px dashed var(--pink-deep);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 10px 30px rgba(117, 77, 87, 0.18);
+      transition: opacity 0.3s ease, transform 0.35s ease;
+      z-index: 3;
+    }
+
+    .curtain.open .curtain-badge {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.84);
+    }
+
+    .curtain-badge .egg-spin {
+      font-size: 32px;
+      animation: gentleRock 1.4s ease-in-out infinite;
+    }
+
+    @keyframes gentleRock {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(6deg); }
+    }
+
+    .curtain-badge span {
+      font-family: 'Caveat', 'Noto Serif TC', cursive;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--heading);
+      letter-spacing: 0.04em;
+    }
+
+    /* ==========================================
+       極簡四角手繪紙片 HUD
+       ========================================== */
+    .hud-top-left {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 16px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-top-right {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      right: 16px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scrap-btn {
+      min-width: 42px;
+      height: 42px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.18s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .scrap-btn:hover {
+      background: var(--pale);
+      border-color: var(--pink-cta);
+      transform: translateY(-2px) rotate(-1deg);
+    }
+
+    .scrap-btn.active {
+      background: var(--pink-cta);
+      border-color: var(--pink-cta);
+      color: #ffffff;
+    }
+
+    .scrap-btn.hidden { display: none; }
+
+    .brand-tag {
+      padding: 7px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-tag .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #48bb78;
+      box-shadow: 0 0 0 3px rgba(72, 187, 120, 0.24);
+      flex-shrink: 0;
+    }
+
+    .brand-tag .status-dot.busy { background: #ecc94b; }
+    .brand-tag .status-dot.closed { background: #f56565; }
+
+    .brand-tag-title {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--heading);
+      line-height: 1.15;
+    }
+
+    .brand-tag-sub {
+      font-family: 'Caveat', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--pink-deep);
+      letter-spacing: 0.04em;
+    }
+
+    .ach-count-pill {
+      background: var(--pale);
+      color: var(--pink-cta);
+      border: 1px solid var(--pink);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* ==========================================
+       畫廊分類濾鏡條（僅在 Gallery 顯示）
+       ========================================== */
+    .gallery-filter-bar {
+      position: fixed;
+      top: calc(70px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      max-width: 94vw;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .gallery-filter-bar::-webkit-scrollbar { display: none; }
+    .gallery-filter-bar.show { display: flex; }
+
+    .g-filter-btn {
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--heading);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .g-filter-btn:hover {
+      background: var(--pale);
+      border-color: var(--pink);
+    }
+
+    .g-filter-btn.active {
+      background: var(--pink-cta);
+      color: #ffffff;
+      border-color: var(--pink-cta);
+    }
+
+    /* ==========================================
+       房間專屬互動浮動資訊卡片（About / Pricing / Contact）
+       ========================================== */
+    .room-panel-dock {
+      position: fixed;
+      right: 18px;
+      bottom: calc(92px + var(--safe-bottom));
+      z-index: 26;
+      width: min(350px, calc(100vw - 28px));
+      max-height: calc(100dvh - 178px);
+      overflow-y: auto;
+      padding: 15px 17px;
+      display: none;
+      animation: cardSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: text;
+    }
+
+    .room-panel-dock.show { display: block; }
+
+    @keyframes cardSlideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .panel-kicker {
+      font-family: 'Caveat', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--pink-cta);
+      letter-spacing: 0.05em;
+    }
+
+    .panel-title {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--heading);
+      margin: 2px 0 8px;
+    }
+
+    .panel-copy {
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .mini-notice {
+      background: var(--pale);
+      border-left: 3.5px solid var(--pink-cta);
+      padding: 10px 12px;
+      border-radius: 0 10px 10px 0;
+      font-size: 12.5px;
+      line-height: 1.8;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+
+    .paper-cta {
+      width: 100%;
+      border: 1.5px solid var(--pink-cta);
+      background: var(--pink-cta);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .paper-cta:hover {
+      background: var(--pink-cta-hover);
+      border-color: var(--pink-cta-hover);
+      transform: translateY(-1px);
+    }
+
+    .paper-cta.secondary {
+      background: var(--pale);
+      color: var(--heading);
+      border-color: var(--pink-deep);
+    }
+
+    .paper-cta.secondary:hover {
+      background: var(--pink-cta);
+      color: #ffffff;
+      border-color: var(--pink-cta);
+    }
+
+    .panel-btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .calc-pills {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .calc-pill {
+      border: 1.5px solid var(--line);
+      background: #ffffff;
+      color: var(--heading);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.16s ease;
+    }
+
+    .calc-pill small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .calc-pill.selected {
+      background: var(--pink-cta);
+      border-color: var(--pink-cta);
+      color: #ffffff;
+    }
+
+    .calc-pill.selected small { color: #ffe6ee; }
+
+    .calc-total-bar {
+      background: var(--pale);
+      border: 1px dashed var(--pink-deep);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 10px 0;
+    }
+
+    .calc-total-bar strong {
+      font-size: 24px;
+      color: var(--pink-cta);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 6px 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .check-row input {
+      accent-color: var(--pink-cta);
+      width: 17px;
+      height: 17px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .social-door-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .social-door-links a.locked {
+      opacity: 0.45;
+      pointer-events: none;
+      filter: grayscale(0.4);
+    }
+
+    .panel-toggle-tab {
+      position: fixed;
+      right: 16px;
+      bottom: calc(92px + var(--safe-bottom));
+      z-index: 23;
+      display: none;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    /* ==========================================
+       底部中央情境任務提示紙片（iTom Prompt Bar）
+       ========================================== */
+    .prompt-bar {
+      position: fixed;
+      bottom: calc(18px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      max-width: min(520px, calc(100vw - 24px));
+    }
+
+    .prompt-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--stroke);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+
+    .prompt-check.done {
+      background: var(--pink-cta);
+      border-color: var(--pink-cta);
+      transform: scale(1.08);
+    }
+
+    .prompt-text {
+      min-width: 0;
+    }
+
+    .prompt-title {
+      font-family: 'Caveat', 'Noto Serif TC', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--pink-cta);
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+    }
+
+    .prompt-desc {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--heading);
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .prompt-step-btns {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .step-mini-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid var(--pink-deep);
+      background: var(--pale);
+      color: var(--heading);
+      font-size: 14px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      transition: all 0.16s ease;
+    }
+
+    .step-mini-btn:hover {
+      background: var(--pink-cta);
+      border-color: var(--pink-cta);
+      color: #ffffff;
+    }
+
+    /* 3D 物件懸浮手寫小標籤 */
+    .hover-tag {
+      position: fixed;
+      z-index: 28;
+      pointer-events: none;
+      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transform: translate(-50%, -140%);
+      display: none;
+    }
+
+    /* 3D 走廊／房間防重疊路線標誌（點擊直達） */
+    .waypoint-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .waypoint-pill {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: auto;
+      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transform: translate3d(-9999px, -9999px, 0);
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .waypoint-pill:hover,
+    .waypoint-pill.is-hov {
+      background: var(--pink-cta);
+      border-color: var(--pink-cta);
+      color: #ffffff;
+    }
+
+    /* ==========================================
+       互動手繪地圖彈窗（MAP — 附立體圖釘與水彩著色）
+       ========================================== */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(52, 30, 38, 0.56);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .overlay-backdrop.show { display: flex; }
+
+    .map-sheet {
+      width: min(680px, 95vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 24px 26px 26px;
+      position: relative;
+      animation: cardSlideIn 0.24s ease;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1.5px dashed var(--pink-deep);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .sheet-head h2 {
+      margin: 0;
+      font-family: 'Caveat', 'Noto Serif TC', serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--heading);
+      letter-spacing: 0.06em;
+    }
+
+    .close-x {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--stroke);
+      background: var(--surface);
+      color: var(--heading);
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+    }
+
+    .close-x:hover {
+      background: var(--pink-cta);
+      border-color: var(--pink-cta);
+      color: #ffffff;
+    }
+
+    .map-diagram {
+      display: grid;
+      grid-template-columns: 1fr 124px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .map-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .map-corridor-spine {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 280px;
+      padding: 14px 8px;
+      border: 1.5px dashed var(--stroke);
+      border-radius: 12px;
+      background: repeating-linear-gradient(0deg, rgba(232, 174, 185, 0.14) 0 10px, transparent 10px 22px);
+      position: relative;
+    }
+
+    .map-node {
+      position: relative;
+      border: 1.5px solid var(--stroke);
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 14px 14px;
+      text-align: left;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .map-node:hover {
+      background: var(--pale);
+      border-color: var(--pink-cta);
+      transform: translateY(-2px);
+    }
+
+    /* 水彩粉暈染目前所在房間 */
+    .map-node.current {
+      background:
+        radial-gradient(circle at 22% 25%, rgba(232, 174, 185, 0.55), transparent 65%),
+        radial-gradient(circle at 80% 75%, rgba(197, 118, 136, 0.35), transparent 65%),
+        #fff0f4;
+      border-color: var(--pink-cta);
+      border-width: 2px;
+    }
+
+    .map-node.current::after {
+      content: "📍";
+      position: absolute;
+      top: -12px;
+      right: 10px;
+      font-size: 20px;
+      filter: drop-shadow(0 3px 4px rgba(117, 77, 87, 0.35));
+    }
+
+    .map-node .node-icon { font-size: 22px; }
+    .map-node strong {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 14.5px;
+      color: var(--heading);
+    }
+    .map-node span {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .spine-btn {
+      width: 100%;
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--stroke);
+      background: #ffffff;
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      position: relative;
+    }
+
+    .spine-btn.current {
+      background: var(--pink-cta);
+      border-color: var(--pink-cta);
+      color: #ffffff;
+    }
+
+    .spine-infinity {
+      font-family: 'Caveat', cursive;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--pink-deep);
+    }
+
+    /* ==========================================
+       探索成就側邊紙條（Achievements Drawer）
+       ========================================== */
+    .ach-drawer {
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      right: 16px;
+      z-index: 45;
+      width: min(300px, calc(100vw - 32px));
+      padding: 18px 18px 22px;
+      display: none;
+      animation: cardSlideIn 0.22s ease;
+    }
+
+    .ach-drawer.show { display: block; }
+
+    .ach-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .ach-item:last-of-type { border-bottom: 0; }
+
+    .ach-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1.5px solid var(--stroke);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      color: var(--muted);
+    }
+
+    .ach-item.done .ach-badge {
+      background: var(--pink-cta);
+      border-color: var(--pink-cta);
+      color: #ffffff;
+    }
+
+    .ach-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--heading);
+    }
+
+    .ach-item small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .ach-footer {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1.5px dashed var(--pink-deep);
+      text-align: center;
+      font-family: 'Caveat', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--pink-cta);
+      letter-spacing: 0.06em;
+    }
+
+    /* ==========================================
+       作品完整不裁切放大燈箱（Lightbox）
+       ========================================== */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(34, 18, 25, 0.92);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .lightbox.show { display: flex; }
+
+    .lightbox-box {
+      width: min(820px, 96vw);
+      max-height: 94dvh;
+      overflow-y: auto;
+      padding: 18px;
+      position: relative;
+      user-select: text;
+    }
+
+    .lightbox-stage {
+      height: min(64dvh, 560px);
+      background: var(--pale);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 10px;
+      cursor: zoom-in;
+    }
+
+    .lightbox-stage.zoomed { cursor: zoom-out; }
+
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      border-radius: 8px;
+      transition: transform 0.12s ease-out;
+      -webkit-user-drag: none;
+    }
+
+    .lb-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1.5px solid var(--stroke);
+      background: rgba(255, 253, 253, 0.95);
+      color: var(--heading);
+      font-size: 22px;
+      display: grid;
+      place-items: center;
+      z-index: 4;
+    }
+
+    .lb-nav:hover {
+      background: var(--pink-cta);
+      border-color: var(--pink-cta);
+      color: #ffffff;
+    }
+
+    .lb-prev { left: 10px; }
+    .lb-next { right: 10px; }
+
+    .lb-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .lb-meta h3 {
+      margin: 0;
+      font-family: 'Noto Serif TC', serif;
+      font-size: 19px;
+      color: var(--heading);
+    }
+
+    .lb-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lb-counter {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--pink-cta);
+      background: var(--pale);
+      border: 1px solid var(--pink);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .lb-desc {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.7;
+    }
+
+    /* 提示氣泡 Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(86px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: var(--heading);
+      color: #ffffff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 95;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 無障礙螢幕閱讀器快速導覽 */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* ==========================================
+       星夜手繪本模式
+       ========================================== */
+    body.night {
+      --pale: #281d34;
+      --pale-soft: #1a1322;
+      --surface: #21172c;
+      --paper: #261b32;
+      --heading: #fde4ec;
+      --deep: #f5cbd5;
+      --ink: #f6e7ec;
+      --muted: #cbb4c0;
+      --line: #4f3c62;
+      --stroke: #e8aeb9;
+      --pink-cta: #e89bb0;
+      --pink-cta-hover: #f5b3c5;
+      background: #1a1322;
+    }
+
+    body.night .curtain-half {
+      background: radial-gradient(circle at 50% 45%, #241933 0%, #171022 100%);
+    }
+
+    body.night .paper-cta,
+    body.night .scrap-btn.active,
+    body.night .g-filter-btn.active,
+    body.night .calc-pill.selected,
+    body.night .spine-btn.current,
+    body.night .waypoint-pill:hover,
+    body.night .waypoint-pill.is-hov,
+    body.night .prompt-check.done,
+    body.night .ach-item.done .ach-badge {
+      color: #24121b;
+    }
+
+    body.night .calc-pill.selected small { color: #3c1e2d; }
+
+    body.night .map-node,
+    body.night .spine-btn,
+    body.night .calc-pill {
+      background: #2f223d;
+      color: #fde4ec;
+    }
+
+    body.night .map-node.current {
+      background:
+        radial-gradient(circle at 22% 25%, rgba(232, 174, 185, 0.34), transparent 65%),
+        #3a2748;
+    }
+
+    body.night .toast {
+      background: #fde4ec;
+      color: #24121b;
+    }
+
+    /* ==========================================
+       全尺寸流體響應式微調（手機／平板／矮螢幕／寬螢幕）
+       ========================================== */
+    .hud-top-left {
+      top: calc(clamp(10px, 1.8vh, 18px) + var(--safe-top));
+      left: clamp(10px, 1.8vw, 20px);
+    }
+    .hud-top-right {
+      top: calc(clamp(10px, 1.8vh, 18px) + var(--safe-top));
+      right: clamp(10px, 1.8vw, 20px);
+    }
+    .scrap-btn {
+      min-width: clamp(36px, 3.4vw, 44px);
+      height: clamp(36px, 3.4vw, 44px);
+      padding: 0 clamp(8px, 1.1vw, 13px);
+      font-size: clamp(12px, 1.05vw, 13.5px);
+    }
+    .prompt-bar {
+      bottom: calc(clamp(10px, 2vh, 20px) + var(--safe-bottom));
+      padding: clamp(7px, 1.1vh, 10px) clamp(12px, 1.6vw, 18px);
+      max-width: min(540px, calc(100vw - 20px));
+    }
+
+    @media (max-width: 960px) {
+      .room-panel-dock {
+        left: 14px;
+        right: 14px;
+        bottom: calc(76px + var(--safe-bottom));
+        width: auto;
+        max-width: 520px;
+        margin: 0 auto;
+        max-height: min(36dvh, 320px);
+        padding: 13px 15px;
+      }
+      .panel-toggle-tab {
+        right: 14px;
+        bottom: calc(76px + var(--safe-bottom));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .hud-top-left { gap: 6px; max-width: calc(100vw - 196px); }
+      .hud-top-right { gap: 5px; }
+      .brand-tag { padding: 5px 10px; gap: 6px; min-width: 0; overflow: hidden; }
+      .brand-tag > div { min-width: 0; overflow: hidden; }
+      .brand-tag-title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .brand-tag-sub { display: none; }
+      .btn-label-hide-sm { display: none; }
+      body.in-subroom .brand-tag { display: none; }
+
+      .gallery-filter-bar { top: calc(56px + var(--safe-top)); }
+
+      .prompt-title { font-size: 14px; }
+      .prompt-desc { font-size: 11.5px; }
+
+      .map-diagram {
+        grid-template-columns: 1fr;
+      }
+
+      .map-corridor-spine {
+        min-height: auto;
+        flex-direction: row;
+        gap: 8px;
+        padding: 10px;
+      }
+
+      .lightbox-stage { height: min(52dvh, 410px); }
+    }
+
+    @media (max-height: 540px) {
+      .gallery-filter-bar { top: calc(52px + var(--safe-top)); padding: 4px 6px; }
+      .room-panel-dock { max-height: 46dvh; padding: 10px 12px; }
+      .prompt-bar { padding: 6px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 無障礙快速導覽（鍵盤／螢幕閱讀器） -->
+  <aside class="sr-only" aria-label="3D 展間快速導覽">
+    <button type="button" data-goto="exterior">工作室門口</button>
+    <button type="button" data-goto="corridor">粉霧展間長廊</button>
+    <button type="button" data-goto="about">雲端委託須知</button>
+    <button type="button" data-goto="pricing">3D 價目旋轉塔</button>
+    <button type="button" data-goto="gallery">陽台曬衣繩畫廊</button>
+    <button type="button" data-goto="contact">波浪聯絡碼頭</button>
+  </aside>
+
+  <!-- 全螢幕 3D 手繪展間畫布 -->
+  <div id="stage3d">
+    <canvas id="stageCanvas"></canvas>
+  </div>
+
+  <!-- 3D 場景內防重疊路線標誌 -->
+  <div class="waypoint-layer" id="waypointLayer"></div>
+  <div class="hover-tag paper-scrap" id="hoverTag"></div>
+
+  <!-- 撕紙雙開門轉場幕布 -->
+  <div class="curtain blocking" id="curtain" aria-hidden="true">
+    <div class="curtain-half curtain-left"></div>
+    <div class="curtain-half curtain-right"></div>
+    <svg class="curtain-seam" viewBox="0 0 28 1000" preserveAspectRatio="none">
+      <polyline points="14,0 8,40 20,90 10,140 19,200 9,260 21,320 11,380 18,440 8,500 20,560 11,620 19,680 9,740 21,800 10,860 18,930 14,1000"
+        fill="none" stroke="#c57688" stroke-width="2" stroke-dasharray="6 4" opacity="0.7" />
+    </svg>
+    <div class="curtain-badge" id="curtainBadge">
+      <div class="egg-spin">🍳</div>
+      <span id="curtainLabel">開門中...</span>
+    </div>
+  </div>
+
+  <!-- 頂部左側：返回長廊鈕 + 品牌徽章 -->
+  <div class="hud-top-left">
+    <button type="button" class="paper-scrap scrap-btn hidden" id="backCorridorBtn" title="返回粉霧長廊">
+      ← <span class="btn-label-hide-sm" data-zh="返回長廊" data-en="Corridor">返回長廊</span>
+    </button>
+    <div class="paper-scrap brand-tag">
+      <span class="status-dot" id="statusDot"></span>
+      <div>
+        <div class="brand-tag-title" data-zh="半熟蛋的非商業委託" data-en="Hanjuku Egg">半熟蛋的非商業委託</div>
+        <div class="brand-tag-sub" id="statusSubText">12月委託開放中 · Sketch 3D Gallery</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頂部右側：地圖 / 成就 / 日夜 / 語系 -->
+  <div class="hud-top-right">
+    <button type="button" class="paper-scrap scrap-btn" id="openMapBtn" title="開啟手繪地圖">
+      🗺️ <span class="btn-label-hide-sm" data-zh="地圖" data-en="MAP">地圖</span>
+    </button>
+    <button type="button" class="paper-scrap scrap-btn" id="openAchBtn" title="探索清單">
+      🏆 <span class="ach-count-pill" id="achCounterPill">0/6</span>
+    </button>
+    <button type="button" class="paper-scrap scrap-btn" id="themeBtn" title="切換日夜模式">🌙</button>
+    <button type="button" class="paper-scrap scrap-btn" id="langBtn" title="切換中英文">EN</button>
+  </div>
+
+  <!-- Gallery 專屬分類濾鏡條 -->
+  <div class="paper-scrap gallery-filter-bar" id="galleryFilterBar" role="tablist" aria-label="作品分類">
+    <button type="button" class="g-filter-btn active" data-cat="all" data-zh="全部作品 (15)" data-en="All (15)">全部作品 (15)</button>
+    <button type="button" class="g-filter-btn" data-cat="headshot" data-zh="大頭 (8)" data-en="Headshot (8)">大頭 (8)</button>
+    <button type="button" class="g-filter-btn" data-cat="couple" data-zh="雙人 (4)" data-en="Couple (4)">雙人 (4)</button>
+    <button type="button" class="g-filter-btn" data-cat="bundle" data-zh="組合包 (3)" data-en="Bundle (3)">組合包 (3)</button>
+  </div>
+
+  <!-- 房間專屬互動紙卡（雲端委託須知 / 試算器 / 碼頭確認清單） -->
+  <div class="paper-scrap room-panel-dock" id="roomPanelDock"></div>
+  <button type="button" class="paper-scrap panel-toggle-tab" id="panelToggleTab" data-zh="📋 顯示資訊卡" data-en="📋 Show Card">📋 顯示資訊卡</button>
+
+  <!-- 底部中央情境任務提示紙片（iTom Signature Prompt） -->
+  <div class="paper-scrap prompt-bar" id="promptBar">
+    <div class="prompt-check" id="promptCheck">✓</div>
+    <div class="prompt-text">
+      <div class="prompt-title" id="promptTitle">EXPLORER · 探險家</div>
+      <div class="prompt-desc" id="promptDesc">點擊手繪工作室雙開門，走進半熟蛋的 3D 展間長廊</div>
+    </div>
+    <div class="prompt-step-btns" id="promptStepBtns">
+      <button type="button" class="step-mini-btn" id="stepPrevBtn" title="往回移動" aria-label="往回移動">‹</button>
+      <button type="button" class="step-mini-btn" id="stepNextBtn" title="往前移動" aria-label="往前移動">›</button>
+    </div>
+  </div>
+
+  <!-- 互動手繪地圖彈窗（MAP） -->
+  <div class="overlay-backdrop" id="mapOverlay" role="dialog" aria-modal="true" aria-label="工作室導覽地圖">
+    <div class="paper-scrap map-sheet">
+      <div class="sheet-head">
+        <h2 data-zh="🗺️ 半熟蛋 3D 展間地圖 · MAP" data-en="🗺️ HANJUKU EGG MAP">🗺️ 半熟蛋 3D 展間地圖 · MAP</h2>
+        <button type="button" class="close-x" id="closeMapBtn" aria-label="關閉地圖">×</button>
+      </div>
+      <div class="map-diagram">
+        <div class="map-col">
+          <button type="button" class="map-node" data-goto="about">
+            <span class="node-icon">✈️</span>
+            <strong data-zh="01 雲端委託須知" data-en="01 About &amp; Notes">01 雲端委託須知</strong>
+            <span data-zh="紙飛機雲海 · 注意事項與模板" data-en="Cloud flight · guidelines &amp; template">紙飛機雲海 · 注意事項與模板</span>
+          </button>
+          <button type="button" class="map-node" data-goto="gallery">
+            <span class="node-icon">🖼️</span>
+            <strong data-zh="03 陽台曬衣繩畫廊" data-en="03 The Gallery (15)">03 陽台曬衣繩畫廊</strong>
+            <span data-zh="15 張原圖不裁切 · 懸掛鑑賞" data-en="15 uncropped works on clothesline">15 張原圖不裁切 · 懸掛鑑賞</span>
+          </button>
+        </div>
+
+        <div class="map-corridor-spine">
+          <div class="spine-infinity" title="粉霧盡頭">∞</div>
+          <button type="button" class="spine-btn" data-goto="corridor" data-zh="🏛️ 粉霧長廊" data-en="🏛️ Corridor">🏛️ 粉霧長廊</button>
+          <button type="button" class="spine-btn" data-goto="exterior" data-zh="🚪 門口外觀" data-en="🚪 Entrance">🚪 門口外觀</button>
+        </div>
+
+        <div class="map-col">
+          <button type="button" class="map-node" data-goto="pricing">
+            <span class="node-icon">🗼</span>
+            <strong data-zh="02 3D 價目旋轉塔" data-en="02 Pricing Studio">02 3D 價目旋轉塔</strong>
+            <span data-zh="拖曳旋轉價目牌 · 即時試算" data-en="Orbit price tower &amp; calculator">拖曳旋轉價目牌 · 即時試算</span>
+          </button>
+          <button type="button" class="map-node" data-goto="contact">
+            <span class="node-icon">⛵</span>
+            <strong data-zh="04 波浪聯絡碼頭" data-en="04 Contact Pier">04 波浪聯絡碼頭</strong>
+            <span data-zh="海上木牌 · Threads / IG 解鎖" data-en="Ocean pier buoys · Threads &amp; IG">海上木牌 · Threads / IG 解鎖</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 探索成就側邊紙條（ACHIEVEMENTS） -->
+  <div class="paper-scrap ach-drawer" id="achDrawer" role="dialog" aria-label="探索成就">
+    <div class="sheet-head" style="margin-bottom:10px; padding-bottom:8px;">
+      <h2 style="font-size:21px;" data-zh="ACHIEVEMENTS · 探索清單" data-en="ACHIEVEMENTS">ACHIEVEMENTS · 探索清單</h2>
+      <button type="button" class="close-x" id="closeAchBtn" style="width:30px;height:30px;font-size:17px;" aria-label="關閉">×</button>
+    </div>
+    <div id="achList"></div>
+    <div class="ach-footer" id="achFooterText">0 / 6 EXPLORED</div>
+  </div>
+
+  <!-- 完整不裁切作品放大燈箱 -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="作品放大鑑賞">
+    <div class="paper-scrap lightbox-box">
+      <button type="button" class="close-x" id="lbClose" style="position:absolute;top:14px;right:14px;z-index:8;" aria-label="關閉">×</button>
+      <div class="lightbox-stage" id="lbStage" title="移動滑鼠或點擊局部放大">
+        <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="上一張">‹</button>
+        <img id="lbImg" src="" alt="" />
+        <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="下一張">›</button>
+      </div>
+      <div class="lb-meta">
+        <h3 id="lbTitle">雙人1</h3>
+        <div class="lb-actions">
+          <button type="button" class="paper-cta secondary" id="lbZoomBtn" style="width:auto;padding:6px 13px;font-size:12px;" data-zh="🔍 放大筆觸" data-en="🔍 Zoom">🔍 放大筆觸</button>
+          <span class="lb-counter" id="lbCounter">1 / 15</span>
+        </div>
+      </div>
+      <p class="lb-desc" id="lbDesc"></p>
+    </div>
+  </div>
+
+  <!-- 提示氣泡 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ============================================================
+    // 1. 創作者資料與 15 張原圖作品（保留原本所有設定與連結）
+    // ============================================================
+    const COMMISSION_STATUS = {
+      state: 'open',
+      zh: '12月非商業委託開放中 · Sketch 3D Gallery',
+      en: 'Dec Commissions OPEN · Sketch 3D Gallery'
+    };
+
+    const WORKS_DATA = [
+      { id: 'c1', cat: 'couple', aspect: 1081 / 1600, file: 'IMG_0788.jpg', titleZh: '雙人1', titleEn: 'Couple 1', subZh: '巴洛克珍珠畫框風格', subEn: 'Baroque pearl frame style', descZh: '非商業委託範例：雙人1（巴洛克珍珠畫框風格，完整原圖不裁切）', descEn: 'Couple commission sample 1 (uncropped full illustration)' },
+      { id: 'c2', cat: 'couple', aspect: 1081 / 1600, file: 'IMG_1396.jpg', titleZh: '雙人2', titleEn: 'Couple 2', subZh: '雙人互動委託範例', subEn: 'Couple commission sample', descZh: '非商業委託範例：雙人2（IMG_1396.jpg）', descEn: 'Couple commission sample 2' },
+      { id: 'c3', cat: 'couple', aspect: 1081 / 1600, file: 'IMG_1397.jpg', titleZh: '雙人3', titleEn: 'Couple 3', subZh: '雙人互動委託範例', subEn: 'Couple commission sample', descZh: '非商業委託範例：雙人3（IMG_1397.jpg）', descEn: 'Couple commission sample 3' },
+      { id: 'c4', cat: 'couple', aspect: 1081 / 1600, file: 'IMG_1399.jpg', titleZh: '雙人4', titleEn: 'Couple 4', subZh: '星塵互動構圖', subEn: 'Starlight couple pose', descZh: '非商業委託範例：雙人4（星塵互動構圖）', descEn: 'Couple commission sample 4' },
+      { id: 'b1', cat: 'bundle', aspect: 1081 / 1600, file: 'IMG_0791.jpg', titleZh: '組合包1', titleEn: 'Bundle 1', subZh: '立繪＋愛心大頭＋Q版', subEn: 'Full body + icons + chibi', descZh: '非商業委託範例：組合包1（全身洋裝＋雙表情大頭＋Q版）', descEn: 'Illustration bundle sample 1' },
+      { id: 'b2', cat: 'bundle', aspect: 1081 / 1600, file: 'IMG_1225.jpg', titleZh: '組合包2', titleEn: 'Bundle 2', subZh: '多圖排版組合包範例', subEn: 'Multi-art bundle sheet', descZh: '非商業委託範例：組合包2（IMG_1225.jpg）', descEn: 'Illustration bundle sample 2' },
+      { id: 'b3', cat: 'bundle', aspect: 1081 / 1600, file: 'IMG_1226.jpg', titleZh: '組合包3', titleEn: 'Bundle 3', subZh: '多圖排版組合包範例', subEn: 'Multi-art bundle sheet', descZh: '非商業委託範例：組合包3（IMG_1226.jpg）', descEn: 'Illustration bundle sample 3' },
+      { id: 'h1', cat: 'headshot', aspect: 1, file: 'IMG_0916.jpg', titleZh: '大頭1', titleEn: 'Headshot 1', subZh: '可愛貼紙拼貼風', subEn: 'Cute sticker collage', descZh: '非商業委託範例：大頭1（可愛貼紙拼貼風）', descEn: 'Headshot commission sample 1' },
+      { id: 'h2', cat: 'headshot', aspect: 1, file: 'IMG_0915.jpg', titleZh: '大頭2', titleEn: 'Headshot 2', subZh: '大頭委託範例', subEn: 'Headshot sample', descZh: '非商業委託範例：大頭2（IMG_0915.jpg）', descEn: 'Headshot commission sample 2' },
+      { id: 'h3', cat: 'headshot', aspect: 1, file: 'IMG_0842.jpg', titleZh: '大頭3', titleEn: 'Headshot 3', subZh: '大頭委託範例', subEn: 'Headshot sample', descZh: '非商業委託範例：大頭3（IMG_0842.jpg）', descEn: 'Headshot commission sample 3' },
+      { id: 'h4', cat: 'headshot', aspect: 1, file: 'IMG_0840.jpg', titleZh: '大頭4', titleEn: 'Headshot 4', subZh: '大頭委託範例', subEn: 'Headshot sample', descZh: '非商業委託範例：大頭4（IMG_0840.jpg）', descEn: 'Headshot commission sample 4' },
+      { id: 'h5', cat: 'headshot', aspect: 1, file: 'IMG_0839.jpg', titleZh: '大頭5', titleEn: 'Headshot 5', subZh: '大頭委託範例', subEn: 'Headshot sample', descZh: '非商業委託範例：大頭5（IMG_0839.jpg）', descEn: 'Headshot commission sample 5' },
+      { id: 'h6', cat: 'headshot', aspect: 1, file: 'IMG_0841.jpg', titleZh: '大頭6', titleEn: 'Headshot 6', subZh: '大頭委託範例', subEn: 'Headshot sample', descZh: '非商業委託範例：大頭6（IMG_0841.jpg）', descEn: 'Headshot commission sample 6' },
+      { id: 'h8', cat: 'headshot', aspect: 1, file: 'IMG_0838.jpg', titleZh: '大頭8', titleEn: 'Headshot 8', subZh: '大頭委託範例', subEn: 'Headshot sample', descZh: '非商業委託範例：大頭8（IMG_0838.jpg）', descEn: 'Headshot commission sample 8' },
+      { id: 'h9', cat: 'headshot', aspect: 1, file: 'IMG_1395.jpg', titleZh: '大頭9', titleEn: 'Headshot 9', subZh: '大頭委託範例', subEn: 'Headshot sample', descZh: '非商業委託範例：大頭9（IMG_1395.jpg）', descEn: 'Headshot commission sample 9' }
+    ];
+
+    const PRICE_TIERS = [
+      { id: 'head', zh: '大頭', en: 'Headshot', tag: 'HEADSHOT', price: 500, descZh: '頭像・貼紙拼貼感', descEn: 'Avatar / portrait icon' },
+      { id: 'waist', zh: '半身（至腰）', en: 'Half Body (Waist)', tag: 'BUST UP', price: 600, descZh: '表情與手部互動', descEn: 'Waist-up pose & expression' },
+      { id: 'thigh', zh: '半身（至大腿）', en: 'Half Body (Thigh)', tag: 'THIGH UP', price: 700, descZh: '完整穿搭造型展示', descEn: 'Outfit & dynamic gesture' },
+      { id: 'full', zh: '全身', en: 'Full Body', tag: 'FULL BODY', price: 900, descZh: '立繪與服裝全貌', descEn: 'Full character illustration' }
+    ];
+
+    const ORDER_TEMPLATE = `【半熟蛋非商業委託單】
+• 委託人暱稱：
+• 委託項目：（大頭 / 半身至腰 / 半身至大腿 / 全身）
+• 人數：（單人 / 雙人）
+• 角色設定圖與外觀特徵：（請一次附上完整圖片與說明）
+• 希望的動作 / 表情 / 氛圍：
+• 其他備註：（已詳閱注意事項，同意草稿前日內付款及滿版浮水印範例公開）`;
+
+    const EGG_QUOTES_ZH = [
+      '今天也要好好畫畫～歡迎在粉霧長廊慢慢逛 ♡',
+      '小提醒：設定圖越完整，草稿溝通越順暢喔！',
+      '點右上角 🗺️ 地圖可以一秒瞬移到任何展間 🍳',
+      '陽台曬衣繩上掛滿 15 張原圖不裁切範例，快去看看！',
+      '記得付款要在開始畫草稿前日內完成喔～'
+    ];
+    const EGG_QUOTES_EN = [
+      'Happy drawing day! Stroll down the blush corridor ♡',
+      'Tip: Complete character sheets make sketching smooth!',
+      'Use the top-right 🗺️ MAP to jump to any 3D room 🍳',
+      'All 15 uncropped works hang on the rooftop clothesline!',
+      'Payment is due within the day before rough sketching.'
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'explorer', room: 'exterior', titleZh: 'Explorer · 探險家', titleEn: 'Explorer', descZh: '點擊手繪工作室雙開門進入長廊', descEn: 'Click the studio doors to enter' },
+      { id: 'wanderer', room: 'corridor', titleZh: 'Wanderer · 漫步者', titleEn: 'Wanderer', descZh: '滾動滑鼠或滑動探索粉霧長廊', descEn: 'Scroll to explore the corridor' },
+      { id: 'skywalker', room: 'about', titleZh: 'Sky Walker · 雲端飛行員', titleEn: 'Sky Walker', descZh: '滾動操控紙飛機飛越委託須知雲海', descEn: 'Scroll to fly through guidelines' },
+      { id: 'director', room: 'pricing', titleZh: 'Director · 策展人', titleEn: 'Director', descZh: '拖曳旋轉 3D 價目展示塔並試算', descEn: 'Drag to orbit the 3D pricing tower' },
+      { id: 'critic', room: 'gallery', titleZh: 'Art Critic · 鑑賞家', titleEn: 'Art Critic', descZh: '點擊曬衣繩上任一作品放大鑑賞', descEn: 'Click any hanging artwork to inspect' },
+      { id: 'sociable', room: 'contact', titleZh: 'Sociable · 社群達人', titleEn: 'Sociable', descZh: '在波浪碼頭完成須知確認或互動木牌', descEn: 'Interact with the pier signposts' }
+    ];
+
+    // ============================================================
+    // 2. 全域狀態管理
+    // ============================================================
+    let currentRoom = 'exterior';
+    let english = false;
+    let isNight = false;
+    let galleryCat = 'all';
+    let calcTierIdx = 0;
+    let calcMult = 1;
+    let eggQuoteIdx = 0;
+    let ruleChecked = [false, false, false];
+    let panelMinimized = false;
+    const unlockedAch = new Set();
+
+    // ============================================================
+    // 3. UI 工具函式（Toast、複製、成就、提示列、地圖）
+    // ============================================================
+    const toastEl = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+    }
+
+    function copyText(text, okMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg), () => fallbackCopy(text, okMsg));
+      } else {
+        fallbackCopy(text, okMsg);
+      }
+    }
+
+    function fallbackCopy(text, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(okMsg); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function unlockAchievement(id) {
+      if (unlockedAch.has(id)) return;
+      unlockedAch.add(id);
+      renderAchievements();
+      updatePromptBar();
+      const item = ACHIEVEMENTS.find((a) => a.id === id);
+      if (item) {
+        showToast(`🏆 ${english ? item.titleEn : item.titleZh}`);
+      }
+    }
+
+    function renderAchievements() {
+      const list = document.getElementById('achList');
+      list.innerHTML = ACHIEVEMENTS.map((a) => {
+        const done = unlockedAch.has(a.id);
+        return `
+          <div class="ach-item ${done ? 'done' : ''}">
+            <div class="ach-badge">${done ? '✓' : '🔒'}</div>
+            <div>
+              <strong>${english ? a.titleEn : a.titleZh}</strong>
+              <small>${english ? a.descEn : a.descZh}</small>
+            </div>
+          </div>
+        `;
+      }).join('');
+      const countStr = `${unlockedAch.size}/${ACHIEVEMENTS.length}`;
+      document.getElementById('achCounterPill').textContent = countStr;
+      document.getElementById('achFooterText').textContent = `${unlockedAch.size} / ${ACHIEVEMENTS.length} EXPLORED`;
+    }
+
+    function updatePromptBar() {
+      const item = ACHIEVEMENTS.find((a) => a.room === currentRoom) || ACHIEVEMENTS[0];
+      const done = unlockedAch.has(item.id);
+      document.getElementById('promptCheck').classList.toggle('done', done);
+      document.getElementById('promptCheck').textContent = done ? '✓' : '○';
+      document.getElementById('promptTitle').textContent = english ? item.titleEn : item.titleZh;
+      document.getElementById('promptDesc').textContent = english ? item.descEn : item.descZh;
+      // 僅在可滾動／旋轉房間顯示 ‹ › 快捷步進按鈕
+      const showSteps = ['corridor', 'about', 'gallery', 'pricing'].includes(currentRoom);
+      document.getElementById('promptStepBtns').style.display = showSteps ? 'flex' : 'none';
+    }
+
+    function syncMapHighlight() {
+      document.querySelectorAll('[data-goto]').forEach((el) => {
+        el.classList.toggle('current', el.dataset.goto === currentRoom);
+      });
+    }
+
+    // ============================================================
+    // 4. 房間專屬手繪紙卡（About / Pricing / Contact）
+    // ============================================================
+    const roomPanelDock = document.getElementById('roomPanelDock');
+    const panelToggleTab = document.getElementById('panelToggleTab');
+
+    function renderRoomPanel() {
+      if (!['about', 'pricing', 'contact'].includes(currentRoom)) {
+        roomPanelDock.classList.remove('show');
+        panelToggleTab.style.display = 'none';
+        return;
+      }
+
+      if (panelMinimized) {
+        roomPanelDock.classList.remove('show');
+        panelToggleTab.style.display = 'inline-flex';
+        return;
+      }
+
+      panelToggleTab.style.display = 'none';
+      roomPanelDock.classList.add('show');
+
+      if (currentRoom === 'about') {
+        roomPanelDock.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="panel-kicker">01 / GUIDELINES</span>
+            <button type="button" class="close-x" id="minPanelBtn" style="width:28px;height:28px;font-size:15px;" title="收合">−</button>
+          </div>
+          <h3 class="panel-title">${english ? 'Guidelines & Hanjuku Egg' : '半熟蛋・委託須知與模板'}</h3>
+          <div class="mini-notice">
+            ${english
+              ? '• Provide complete character refs upfront.<br>• Pay within the day before rough sketching.<br>• Finished works appear as watermarked samples.'
+              : '• 委託資料必須備齊，不接受擠牙膏式要求。<br>• 付款時間：開始繪製草稿前日內付款完畢。<br>• 委託皆作為公開範例（打上滿版浮水印）。'}
+          </div>
+          <p class="panel-copy" id="aboutQuoteLine">🍳 ${english ? EGG_QUOTES_EN[eggQuoteIdx] : EGG_QUOTES_ZH[eggQuoteIdx]}</p>
+          <button type="button" class="paper-cta" id="copyTplBtn">📋 ${english ? 'Copy Order Template' : '一鍵複製委託單格式'}</button>
+          <div class="panel-btn-row">
+            <button type="button" class="paper-cta secondary" id="pokeEggBtn">🍳 ${english ? 'Poke Egg' : '點點半熟蛋'}</button>
+            <button type="button" class="paper-cta secondary" data-quick-go="gallery">🖼️ ${english ? 'Gallery' : '去看畫廊'}</button>
+          </div>
+        `;
+        document.getElementById('copyTplBtn').onclick = () => copyText(ORDER_TEMPLATE, english ? '✅ Template copied!' : '✅ 已複製委託單格式！');
+        document.getElementById('pokeEggBtn').onclick = () => {
+          eggQuoteIdx = (eggQuoteIdx + 1) % EGG_QUOTES_ZH.length;
+          document.getElementById('aboutQuoteLine').textContent = '🍳 ' + (english ? EGG_QUOTES_EN[eggQuoteIdx] : EGG_QUOTES_ZH[eggQuoteIdx]);
+        };
+      } else if (currentRoom === 'pricing') {
+        const tier = PRICE_TIERS[calcTierIdx];
+        const total = tier.price * calcMult;
+        roomPanelDock.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="panel-kicker">02 / ESTIMATE STUDIO</span>
+            <button type="button" class="close-x" id="minPanelBtn" style="width:28px;height:28px;font-size:15px;" title="收合">−</button>
+          </div>
+          <h3 class="panel-title">${english ? 'Commission Estimator' : '委託價目＆即時試算'}</h3>
+          <div class="calc-pills">
+            ${PRICE_TIERS.map((t, idx) => `
+              <button type="button" class="calc-pill ${idx === calcTierIdx ? 'selected' : ''}" data-tier="${idx}">
+                ${english ? t.en : t.zh}
+                <small>NT$ ${t.price} / 1</small>
+              </button>
+            `).join('')}
+          </div>
+          <div class="calc-pills">
+            <button type="button" class="calc-pill ${calcMult === 1 ? 'selected' : ''}" data-mult="1">
+              ${english ? 'Single' : '單人'} <small>× 1</small>
+            </button>
+            <button type="button" class="calc-pill ${calcMult === 2 ? 'selected' : ''}" data-mult="2">
+              ${english ? 'Couple' : '雙人'} <small>× 2</small>
+            </button>
+          </div>
+          <div class="calc-total-bar">
+            <span style="font-size:12.5px;font-weight:600;color:var(--muted);">${english ? tier.en : tier.zh} × ${calcMult}</span>
+            <strong>NT$ ${total.toLocaleString()}</strong>
+          </div>
+          <button type="button" class="paper-cta" id="copyQuoteNowBtn">📋 ${english ? 'Copy Quote for DM' : '一鍵複製估價明細'}</button>
+        `;
+        roomPanelDock.querySelectorAll('[data-tier]').forEach((b) => {
+          b.onclick = () => {
+            calcTierIdx = Number(b.dataset.tier);
+            if (window.__focusPricingTier) window.__focusPricingTier(calcTierIdx);
+            renderRoomPanel();
+          };
+        });
+        roomPanelDock.querySelectorAll('[data-mult]').forEach((b) => {
+          b.onclick = () => { calcMult = Number(b.dataset.mult); renderRoomPanel(); };
+        });
+        document.getElementById('copyQuoteNowBtn').onclick = () => {
+          const msg = english
+            ? `Hi Hanjuku Egg! Estimate: ${tier.en} × ${calcMult} = NT$ ${total}`
+            : `你好半熟蛋！我想洽詢非商業委託：\n• 項目：${tier.zh}\n• 人數：${calcMult === 1 ? '單人 (×1)' : '雙人 (×2)'}\n• 試算金額：NT$ ${total}`;
+          copyText(msg, english ? '📋 Quote copied!' : '📋 已複製估價明細！');
+        };
+      } else if (currentRoom === 'contact') {
+        const allOk = ruleChecked.every(Boolean);
+        const rem = ruleChecked.filter((v) => !v).length;
+        roomPanelDock.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="panel-kicker">04 / CONTACT PIER</span>
+            <button type="button" class="close-x" id="minPanelBtn" style="width:28px;height:28px;font-size:15px;" title="收合">−</button>
+          </div>
+          <h3 class="panel-title">${english ? 'Unlock Social Portals' : '勾選須知解鎖海上傳送門'}</h3>
+          <label class="check-row"><input type="checkbox" data-rule="0" ${ruleChecked[0] ? 'checked' : ''} /><span>${english ? 'I have complete character references ready upfront.' : '我已備齊完整角色設定，不會擠牙膏式補充。'}</span></label>
+          <label class="check-row"><input type="checkbox" data-rule="1" ${ruleChecked[1] ? 'checked' : ''} /><span>${english ? 'Payment due within the day before rough sketching.' : '我了解需在「開始繪製草稿前日內」付款完畢。'}</span></label>
+          <label class="check-row"><input type="checkbox" data-rule="2" ${ruleChecked[2] ? 'checked' : ''} /><span>${english ? 'Finished piece will be shown with full watermark.' : '我同意成品打上滿版浮水印作為公開範例。'}</span></label>
+          <p class="panel-copy" style="margin:6px 0 0;font-weight:700;color:${allOk ? '#2f8f5b' : 'var(--pink-cta)'};">
+            ${allOk
+              ? (english ? '🎉 Unlocked! Tap a buoy or button below!' : '🎉 已解鎖！可直接點擊海上木牌或下方按鈕')
+              : (english ? `🔒 ${rem} item(s) left to unlock DM links` : `🔒 尚有 ${rem} 項未勾選`)}
+          </p>
+          <div class="social-door-links">
+            <a class="paper-cta ${allOk ? '' : 'locked'}" href="https://www.threads.com/@yo.yo3802425?igshid=NTc4MTIwNjQ2YQ==" target="_blank" rel="noreferrer">🧵 Threads</a>
+            <a class="paper-cta ${allOk ? '' : 'locked'}" href="https://www.instagram.com/yo.yo20080714?gwpx=MWQycGhhYjA3ejFrbg%3D%3D&utm_source=qr" target="_blank" rel="noreferrer">◎ Instagram</a>
+          </div>
+        `;
+        roomPanelDock.querySelectorAll('[data-rule]').forEach((cb) => {
+          cb.onchange = () => {
+            ruleChecked[Number(cb.dataset.rule)] = cb.checked;
+            if (ruleChecked.every(Boolean)) unlockAchievement('sociable');
+            renderRoomPanel();
+          };
+        });
+      }
+
+      const minBtn = document.getElementById('minPanelBtn');
+      if (minBtn) minBtn.onclick = () => { panelMinimized = true; renderRoomPanel(); };
+      roomPanelDock.querySelectorAll('[data-quick-go]').forEach((b) => {
+        b.onclick = () => transitionToRoom(b.dataset.quickGo);
+      });
+    }
+
+    panelToggleTab.addEventListener('click', () => {
+      panelMinimized = false;
+      renderRoomPanel();
+    });
+
+    // ============================================================
+    // 5. 完整不裁切作品燈箱
+    // ============================================================
+    const lightbox = document.getElementById('lightbox');
+    const lbStage = document.getElementById('lbStage');
+    const lbImg = document.getElementById('lbImg');
+    const lbTitle = document.getElementById('lbTitle');
+    const lbDesc = document.getElementById('lbDesc');
+    const lbCounter = document.getElementById('lbCounter');
+    const lbZoomBtn = document.getElementById('lbZoomBtn');
+    let lbItems = [];
+    let lbIdx = 0;
+    let lbZoomed = false;
+
+    function resetLbZoom() {
+      lbZoomed = false;
+      lbStage.classList.remove('zoomed');
+      lbImg.style.transformOrigin = 'center center';
+      lbImg.style.transform = 'scale(1)';
+      lbZoomBtn.textContent = english ? '🔍 Zoom' : '🔍 放大筆觸';
+    }
+
+    function renderLightbox() {
+      const it = lbItems[lbIdx];
+      if (!it) return;
+      lbImg.src = `./assets/images/${it.file}`;
+      lbImg.alt = english ? it.titleEn : it.titleZh;
+      lbTitle.textContent = `${english ? it.titleEn : it.titleZh} · ${it.file}`;
+      lbDesc.textContent = english ? it.descEn : it.descZh;
+      lbCounter.textContent = `${lbIdx + 1} / ${lbItems.length}`;
+      resetLbZoom();
+    }
+
+    function openLightboxFor(itemId) {
+      lbItems = galleryCat === 'all' ? WORKS_DATA : WORKS_DATA.filter((w) => w.cat === galleryCat);
+      lbIdx = Math.max(0, lbItems.findIndex((w) => w.id === itemId));
+      renderLightbox();
+      lightbox.classList.add('show');
+      unlockAchievement('critic');
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('show');
+      resetLbZoom();
+    }
+
+    document.getElementById('lbClose').onclick = closeLightbox;
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+    document.getElementById('lbPrev').onclick = (e) => { e.stopPropagation(); lbIdx = (lbIdx - 1 + lbItems.length) % lbItems.length; renderLightbox(); };
+    document.getElementById('lbNext').onclick = (e) => { e.stopPropagation(); lbIdx = (lbIdx + 1) % lbItems.length; renderLightbox(); };
+
+    function zoomAt(cx, cy) {
+      const r = lbStage.getBoundingClientRect();
+      const px = Math.max(0, Math.min(100, ((cx - r.left) / r.width) * 100));
+      const py = Math.max(0, Math.min(100, ((cy - r.top) / r.height) * 100));
+      lbImg.style.transformOrigin = `${px}% ${py}%`;
+      lbImg.style.transform = 'scale(2.15)';
+      lbStage.classList.add('zoomed');
+    }
+
+    lbStage.addEventListener('mousemove', (e) => {
+      if (e.target.closest('.lb-nav')) return;
+      if (window.matchMedia('(hover: hover)').matches || lbZoomed) zoomAt(e.clientX, e.clientY);
+    });
+    lbStage.addEventListener('mouseleave', () => { if (!lbZoomed) { lbImg.style.transform = 'scale(1)'; lbStage.classList.remove('zoomed'); } });
+    lbStage.addEventListener('click', (e) => {
+      if (e.target.closest('.lb-nav')) return;
+      lbZoomed = !lbZoomed;
+      if (lbZoomed) { zoomAt(e.clientX, e.clientY); lbZoomBtn.textContent = english ? '🔎 Reset' : '🔎 還原比例'; }
+      else resetLbZoom();
+    });
+    lbZoomBtn.onclick = () => {
+      lbZoomed = !lbZoomed;
+      if (lbZoomed) {
+        lbImg.style.transformOrigin = 'center center';
+        lbImg.style.transform = 'scale(2.05)';
+        lbStage.classList.add('zoomed');
+        lbZoomBtn.textContent = english ? '🔎 Reset' : '🔎 還原比例';
+      } else resetLbZoom();
+    };
+
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target.tagName === 'IMG') {
+        e.preventDefault();
+        showToast(english ? '🎨 Artworks are for display only ♡' : '🎨 委託範例僅供展示，請勿未經允許轉載 ♡');
+      }
+    });
+
+    // ============================================================
+    // 6. 手繪粉彩 Canvas 紋理產生器（iTom Sketchbook Style）
+    // ============================================================
+    function palette() {
+      return isNight
+        ? { paper: '#241a31', paperAlt: '#2e223d', ink: '#f2c2cf', soft: '#59426f', wash: '#e89bb0', accent: '#ff9eb8', fog: 0x1a1322 }
+        : { paper: '#fffbfc', paperAlt: '#fff2f5', ink: '#684b53', soft: '#e8aeb9', wash: '#f6cad4', accent: '#c57688', fog: 0xfff6f8 };
+    }
+
+    function sketchyLine(ctx, x1, y1, x2, y2, jitter = 1.6) {
+      ctx.beginPath();
+      const segs = Math.max(2, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 36));
+      ctx.moveTo(x1, y1);
+      for (let i = 1; i <= segs; i++) {
+        const t = i / segs;
+        const jx = i === segs ? 0 : (Math.random() - 0.5) * jitter;
+        const jy = i === segs ? 0 : (Math.random() - 0.5) * jitter;
+        ctx.lineTo(x1 + (x2 - x1) * t + jx, y1 + (y2 - y1) * t + jy);
+      }
+      ctx.stroke();
+    }
+
+    function sketchyRect(ctx, x, y, w, h, jitter = 1.8) {
+      sketchyLine(ctx, x, y, x + w, y, jitter);
+      sketchyLine(ctx, x + w, y, x + w, y + h, jitter);
+      sketchyLine(ctx, x + w, y + h, x, y + h, jitter);
+      sketchyLine(ctx, x, y + h, x, y, jitter);
+    }
+
+    function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      if (repeatX > 1 || repeatY > 1) {
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // 粉彩磚牆紋理（工作室外觀）
+    function createBrickTex() {
+      const p = palette();
+      return makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = p.paper;
+        ctx.fillRect(0, 0, w, h);
+        const rows = 10, cols = 5, bh = h / rows, bw = w / cols;
+        for (let r = 0; r < rows; r++) {
+          const offset = (r % 2) * (bw / 2);
+          for (let c = -1; c <= cols; c++) {
+            const x = c * bw + offset;
+            const y = r * bh;
+            if ((r + c) % 3 === 0) {
+              ctx.fillStyle = isNight ? 'rgba(232,174,185,0.08)' : 'rgba(232,174,185,0.22)';
+              ctx.fillRect(x + 4, y + 4, bw - 8, bh - 8);
+            }
+            ctx.strokeStyle = p.ink;
+            ctx.globalAlpha = 0.34;
+            ctx.lineWidth = 2;
+            sketchyRect(ctx, x + 3, y + 3, bw - 6, bh - 6, 1.5);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }, 3, 2);
+    }
+
+    // 手繪木地板紋理（走廊與碼頭）
+    function createPlankTex() {
+      const p = palette();
+      return makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = p.paperAlt;
+        ctx.fillRect(0, 0, w, h);
+        const cols = 6, pw = w / cols;
+        ctx.strokeStyle = p.ink;
+        for (let i = 0; i < cols; i++) {
+          const x = i * pw;
+          ctx.fillStyle = i % 2 === 0
+            ? (isNight ? 'rgba(232,174,185,0.05)' : 'rgba(232,174,185,0.16)')
+            : (isNight ? 'rgba(255,255,255,0.02)' : 'rgba(255,244,245,0.5)');
+          ctx.fillRect(x, 0, pw, h);
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 2.4;
+          sketchyLine(ctx, x, 0, x, h, 1.5);
+          // 木紋線
+          ctx.globalAlpha = 0.22;
+          ctx.lineWidth = 1.3;
+          for (let k = 0; k < 4; k++) {
+            sketchyLine(ctx, x + 12 + k * 16, 10, x + 14 + k * 16, h - 10, 3);
+          }
+          // 橫向接縫
+          ctx.globalAlpha = 0.45;
+          const seamY = ((i * 173 + 90) % (h - 60)) + 30;
+          sketchyLine(ctx, x, seamY, x + pw, seamY, 1.2);
+        }
+        ctx.globalAlpha = 1;
+      }, 2, 7);
+    }
+
+    // 手繪粉彩漩渦海浪紋理（Contact 碼頭）
+    function createWaveTex() {
+      const p = palette();
+      return makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = p.paper;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = p.ink;
+        ctx.lineCap = 'round';
+        for (let y = 18; y < h; y += 32) {
+          ctx.globalAlpha = 0.36 + (y % 64 === 18 ? 0.14 : 0);
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 12) {
+            const wy = y + Math.sin((x / w) * Math.PI * 6 + y * 0.1) * 7;
+            if (x === 0) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+          // 小水彩粉反光
+          ctx.strokeStyle = p.soft;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc((y * 3.7) % w, y + 6, 10, 0.2, Math.PI * 0.9);
+          ctx.stroke();
+          ctx.strokeStyle = p.ink;
+        }
+        ctx.globalAlpha = 1;
+      }, 6, 6);
+    }
+
+    // 手繪門板紋理（含水彩互動著色狀態）
+    function createDoorTex(title, sub, stickers = [], tinted = false) {
+      const p = palette();
+      return makeCanvasTex(512, 768, (ctx, w, h) => {
+        ctx.fillStyle = tinted ? (isNight ? '#3d284d' : '#ffe3eb') : p.paper;
+        ctx.fillRect(0, 0, w, h);
+        if (tinted) {
+          const grd = ctx.createRadialGradient(w * 0.5, h * 0.45, 30, w * 0.5, h * 0.5, 360);
+          grd.addColorStop(0, isNight ? 'rgba(232,155,176,0.42)' : 'rgba(232,174,185,0.62)');
+          grd.addColorStop(1, 'rgba(232,174,185,0)');
+          ctx.fillStyle = grd;
+          ctx.fillRect(0, 0, w, h);
+        }
+        // 外框與門板嵌線
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 6;
+        sketchyRect(ctx, 18, 18, w - 36, h - 36, 2.5);
+        ctx.lineWidth = 3.5;
+        sketchyRect(ctx, 52, 62, w - 104, 280, 2);
+        sketchyRect(ctx, 52, 390, w - 104, 310, 2);
+
+        // 門把
+        ctx.fillStyle = p.accent;
+        ctx.beginPath();
+        ctx.arc(w - 76, h * 0.52, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // 上方手繪標題牌
+        ctx.fillStyle = p.heading || p.ink;
+        ctx.textAlign = 'center';
+        ctx.font = '700 44px "Noto Serif TC", serif';
+        ctx.fillText(title, w / 2, 185);
+        ctx.fillStyle = p.accent;
+        ctx.font = '700 30px "Caveat", "DM Sans", sans-serif';
+        ctx.fillText(sub, w / 2, 240);
+
+        // 可愛粉彩貼紙（仿 iTom 門上彩色貼紙）
+        stickers.forEach((st, idx) => {
+          const sx = 120 + (idx % 2) * 230;
+          const sy = 480 + Math.floor(idx / 2) * 100;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate((idx % 2 === 0 ? -1 : 1) * 0.08);
+          ctx.fillStyle = st.bg;
+          ctx.beginPath();
+          ctx.roundRect(-84, -26, 168, 52, 26);
+          ctx.fill();
+          ctx.strokeStyle = p.ink;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.fillStyle = '#4a2b34';
+          ctx.font = '700 24px "DM Sans", "Noto Serif TC", sans-serif';
+          ctx.fillText(st.txt, 0, 8);
+          ctx.restore();
+        });
+      });
+    }
+
+    // 手繪看板／立牌紋理
+    function createSignboardTex(title, sub, opts = {}) {
+      const p = palette();
+      const w = opts.w || 640, h = opts.h || 240;
+      return makeCanvasTex(w, h, (ctx) => {
+        ctx.fillStyle = opts.tinted ? (isNight ? '#3f294f' : '#ffe5ed') : p.paper;
+        ctx.fillRect(0, 0, w, h);
+        // 淺粉水彩筆觸底
+        ctx.fillStyle = isNight ? 'rgba(232,155,176,0.16)' : 'rgba(232,174,185,0.28)';
+        ctx.fillRect(18, 18, w - 36, h - 36);
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 6;
+        sketchyRect(ctx, 14, 14, w - 28, h - 28, 2.8);
+        ctx.lineWidth = 2;
+        sketchyRect(ctx, 26, 26, w - 52, h - 52, 1.5);
+
+        ctx.fillStyle = opts.titleColor || p.ink;
+        ctx.textAlign = 'center';
+        ctx.font = `700 ${opts.titleSize || 54}px "Noto Serif TC", "Caveat", serif`;
+        ctx.fillText(title, w / 2, h * 0.48);
+        if (sub) {
+          ctx.fillStyle = p.accent;
+          ctx.font = `700 ${opts.subSize || 30}px "Caveat", "DM Sans", sans-serif`;
+          ctx.fillText(sub, w / 2, h * 0.78);
+        }
+      });
+    }
+
+    // 價目塔單面手繪海報
+    function createPriceCardTex(tier, selected = false) {
+      const p = palette();
+      return makeCanvasTex(512, 680, (ctx, w, h) => {
+        ctx.fillStyle = selected ? (isNight ? '#3f2850' : '#ffe4ec') : p.paper;
+        ctx.fillRect(0, 0, w, h);
+        // 水彩暈染頂帶
+        ctx.fillStyle = selected ? '#c57688' : p.wash;
+        ctx.fillRect(24, 24, w - 48, 130);
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 6;
+        sketchyRect(ctx, 16, 16, w - 32, h - 32, 2.8);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = selected ? '#ffffff' : p.ink;
+        ctx.font = '700 32px "Caveat", sans-serif';
+        ctx.fillText(tier.tag, w / 2, 78);
+        ctx.font = '700 44px "Noto Serif TC", serif';
+        ctx.fillText(english ? tier.en : tier.zh, w / 2, 132);
+
+        // 手繪小插圖示意圓框
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(w / 2, 290, 92, 0, Math.PI * 2);
+        ctx.fillStyle = p.paperAlt;
+        ctx.fill();
+        ctx.stroke();
+
+        // 簡筆半熟蛋 / 人物線稿
+        ctx.fillStyle = '#fff9f2';
+        ctx.beginPath();
+        ctx.ellipse(w / 2, 296, 62, 42, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffaa33';
+        ctx.beginPath();
+        ctx.arc(w / 2, 286, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 價錢大字
+        ctx.fillStyle = p.accent;
+        ctx.font = '700 84px "DM Sans", sans-serif';
+        ctx.fillText(`$${tier.price}`, w / 2, 495);
+        ctx.fillStyle = p.ink;
+        ctx.font = '600 26px "Noto Serif TC", sans-serif';
+        ctx.fillText('NTD / 單人基礎價', w / 2, 545);
+        ctx.fillStyle = p.accent;
+        ctx.font = '600 24px "Noto Serif TC", sans-serif';
+        ctx.fillText(english ? tier.descEn : tier.descZh, w / 2, 608);
+      });
+    }
+
+    // 雲端飛行告示牌紋理
+    function createCloudCardTex(kicker, heading, lines) {
+      const p = palette();
+      return makeCanvasTex(768, 460, (ctx, w, h) => {
+        ctx.fillStyle = p.paper;
+        ctx.fillRect(0, 0, w, h);
+        // 上方粉紅膠帶
+        ctx.fillStyle = 'rgba(232, 174, 185, 0.65)';
+        ctx.save();
+        ctx.translate(w / 2, 26);
+        ctx.rotate(-0.04);
+        ctx.fillRect(-85, -18, 170, 36);
+        ctx.restore();
+
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 6;
+        sketchyRect(ctx, 20, 26, w - 40, h - 46, 2.5);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = p.accent;
+        ctx.font = '700 30px "Caveat", sans-serif';
+        ctx.fillText(kicker, 56, 92);
+
+        ctx.fillStyle = p.ink;
+        ctx.font = '700 42px "Noto Serif TC", serif';
+        ctx.fillText(heading, 56, 152);
+
+        ctx.font = '500 28px "Noto Serif TC", sans-serif';
+        lines.forEach((ln, i) => {
+          ctx.fillText(ln, 56, 224 + i * 58);
+        });
+      });
+    }
+
+    // ============================================================
+    // 立體手繪系列感 3D 漂浮煎蛋雕塑（Cel-Shaded + 粉墨描邊 + 蝴蝶結 + 彈跳物理）
+    // ============================================================
+    function create3DSketchEgg(opts = {}) {
+      const p = palette();
+      const inkHex = new THREE.Color(p.ink);
+      const scale = opts.scale || 1;
+      const root = new THREE.Group();
+      const body = new THREE.Group();
+      root.add(body);
+
+      // 1. 有機波浪邊立體膨膨蛋白（3D 雕塑幾何 + 反面手繪描邊外殼）
+      const whiteGeo = new THREE.SphereGeometry(0.95, 34, 24);
+      const posAttr = whiteGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vy = posAttr.getY(i);
+        const vz = posAttr.getZ(i);
+        const ang = Math.atan2(vy, vx);
+        const radial = Math.hypot(vx, vy);
+        const lobe = 1.0 + 0.11 * Math.sin(ang * 3 + 0.45) + 0.065 * Math.cos(ang * 5 - 0.7);
+        posAttr.setXYZ(
+          i,
+          vx * (1.06 * lobe),
+          vy * (0.94 * lobe),
+          vz * (0.42 + 0.06 * (1 - Math.min(1, radial)))
+        );
+      }
+      whiteGeo.computeVertexNormals();
+
+      const whiteMat = new THREE.MeshStandardMaterial({
+        color: isNight ? 0xfbf0f5 : 0xfffcf9,
+        roughness: 0.44,
+        metalness: 0.02,
+        emissive: isNight ? 0x3b2640 : 0xffeef2,
+        emissiveIntensity: isNight ? 0.35 : 0.22
+      });
+      const whiteMesh = new THREE.Mesh(whiteGeo, whiteMat);
+      body.add(whiteMesh);
+
+      const whiteOutline = new THREE.Mesh(
+        whiteGeo,
+        new THREE.MeshBasicMaterial({ color: inkHex, side: THREE.BackSide })
+      );
+      whiteOutline.scale.set(1.065, 1.065, 1.16);
+      body.add(whiteOutline);
+
+      // 2. 飽滿立體半熟蛋黃（圓潤半圓穹頂 + 手繪描邊 + 立體奶油高光）
+      const yolkGeo = new THREE.SphereGeometry(0.47, 28, 22);
+      const yolkMat = new THREE.MeshStandardMaterial({
+        color: 0xffb03a,
+        roughness: 0.24,
+        metalness: 0.04,
+        emissive: 0x6b2c00,
+        emissiveIntensity: isNight ? 0.42 : 0.22
+      });
+      const yolkMesh = new THREE.Mesh(yolkGeo, yolkMat);
+      yolkMesh.scale.set(1.0, 0.98, 0.72);
+      yolkMesh.position.set(0, 0.02, 0.24);
+      body.add(yolkMesh);
+
+      const yolkOutline = new THREE.Mesh(
+        yolkGeo,
+        new THREE.MeshBasicMaterial({ color: inkHex, side: THREE.BackSide })
+      );
+      yolkOutline.scale.set(1.075, 1.055, 0.78);
+      yolkOutline.position.set(0, 0.02, 0.23);
+      body.add(yolkOutline);
+
+      // 蛋黃立體光澤水滴
+      const gloss = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 14, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfff6dc })
+      );
+      gloss.scale.set(1.25, 0.65, 0.45);
+      gloss.position.set(-0.17, 0.21, 0.52);
+      gloss.rotation.z = 0.45;
+      body.add(gloss);
+
+      // 3. 可愛立體五官（深梅果眼珠＋白亮點＋草莓粉圓腮紅＋立體微笑弧）
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x4a2631 });
+      const sparkleMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const blushMat = new THREE.MeshBasicMaterial({ color: 0xf08ea5 });
+      [-0.145, 0.145].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), eyeMat);
+        eye.position.set(ex, 0.04, 0.56);
+        body.add(eye);
+
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), sparkleMat);
+        dot.position.set(ex - 0.015, 0.058, 0.60);
+        body.add(dot);
+
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), blushMat);
+        cheek.scale.set(1.35, 0.72, 0.42);
+        cheek.position.set(ex * 1.9, -0.055, 0.52);
+        body.add(cheek);
+      });
+
+      const smile = new THREE.Mesh(
+        new THREE.TorusGeometry(0.068, 0.016, 8, 18, Math.PI),
+        eyeMat
+      );
+      smile.rotation.z = Math.PI;
+      smile.position.set(0, -0.015, 0.565);
+      body.add(smile);
+
+      // 4. 系列感點綴：蛋白右上角立體草莓粉蝴蝶結（與粉彩手繪風格呼應！）
+      const bowGroup = new THREE.Group();
+      bowGroup.position.set(0.66, 0.62, 0.22);
+      bowGroup.rotation.z = -0.35;
+      const bowMat = new THREE.MeshStandardMaterial({
+        color: isNight ? 0xf2a5bc : 0xe89eb1,
+        roughness: 0.45,
+        emissive: isNight ? 0x4a2034 : 0x55182b,
+        emissiveIntensity: 0.16
+      });
+      const bowOutlineMat = new THREE.MeshBasicMaterial({ color: inkHex, side: THREE.BackSide });
+      [-0.15, 0.15].forEach((bx) => {
+        const wingGeo = new THREE.ConeGeometry(0.14, 0.26, 10);
+        const wing = new THREE.Mesh(wingGeo, bowMat);
+        wing.rotation.z = bx < 0 ? -Math.PI / 2 : Math.PI / 2;
+        wing.scale.set(1, 1, 0.55);
+        wing.position.x = bx;
+        bowGroup.add(wing);
+
+        const wOut = new THREE.Mesh(wingGeo, bowOutlineMat);
+        wOut.rotation.z = wing.rotation.z;
+        wOut.scale.set(1.16, 1.12, 0.72);
+        wOut.position.x = bx;
+        bowGroup.add(wOut);
+      });
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), bowMat);
+      const knotOut = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), bowOutlineMat);
+      bowGroup.add(knot, knotOut);
+      body.add(bowGroup);
+
+      // 5. 環繞立體小星芒粉粒子（增加漂浮生命力）
+      const haloGroup = new THREE.Group();
+      const gemMat = new THREE.MeshBasicMaterial({ color: isNight ? 0xffe49e : 0xd98fa4 });
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.062, 0), gemMat);
+        gem.position.set(Math.cos(a) * 1.24, Math.sin(a) * 0.92, (i % 2 === 0 ? 0.22 : -0.18));
+        haloGroup.add(gem);
+      }
+      root.add(haloGroup);
+
+      // 6. 透明點擊碰撞球（整個煎蛋都能輕鬆點擊互動）
+      const hitSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(1.08, 12, 12),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      );
+      root.add(hitSphere);
+
+      root.scale.setScalar(scale);
+
+      // 彈跳與轉圈動畫控制器
+      const state = {
+        bounceY: 0,
+        bounceVel: 0,
+        spinVel: 0,
+        spinAngle: 0,
+        baseY: opts.baseY || 0,
+        triggerBounce() {
+          state.bounceVel = 0.22;
+          state.spinVel = 0.34;
+        },
+        update(t, lookX = 0, lookY = 0, isHovered = false) {
+          state.bounceY += state.bounceVel;
+          state.bounceVel -= state.bounceY * 0.16;
+          state.bounceVel *= 0.82;
+          state.spinAngle += state.spinVel;
+          state.spinVel *= 0.91;
+
+          root.position.y = state.baseY + Math.sin(t * 2.1) * 0.11 + state.bounceY;
+          body.rotation.y = Math.sin(t * 0.95) * 0.26 + lookX * 0.36 + state.spinAngle;
+          body.rotation.x = -0.1 + Math.sin(t * 1.4) * 0.06 - lookY * 0.2;
+          body.rotation.z = Math.cos(t * 1.1) * 0.05;
+
+          const squash = 1 + Math.min(0.18, Math.abs(state.bounceVel) * 0.8);
+          const hovBoost = isHovered ? 1.09 : 1.0;
+          const sy = hovBoost * squash;
+          const sx = hovBoost / Math.sqrt(squash);
+          body.scale.x += (sx - body.scale.x) * 0.18;
+          body.scale.y += (sy - body.scale.y) * 0.18;
+          body.scale.z += (hovBoost - body.scale.z) * 0.18;
+
+          haloGroup.rotation.z = t * 0.55;
+          haloGroup.rotation.y = Math.sin(t * 0.7) * 0.35;
+        }
+      };
+
+      return { group: root, hitMesh: hitSphere, state };
+    }
+
+    // 3D 手繪粉彩紙船（用於 Contact 波浪碼頭載著迷你立體煎蛋！）
+    function create3DPaperBoat() {
+      const p = palette();
+      const boat = new THREE.Group();
+      const hullGeo = new THREE.BufferGeometry();
+      const pts = new Float32Array([
+        // 左側船身
+        -1.05, 0.32, 0,   -0.65, -0.22, 0.36,   0.65, -0.22, 0.36,
+        -1.05, 0.32, 0,    0.65, -0.22, 0.36,   1.05, 0.32, 0,
+        // 右側船身
+        -1.05, 0.32, 0,    0.65, -0.22, -0.36, -0.65, -0.22, -0.36,
+        -1.05, 0.32, 0,    1.05, 0.32, 0,       0.65, -0.22, -0.36,
+        // 中央紙船尖帆
+        -0.42, 0.1, 0,     0.42, 0.1, 0,        0, 0.78, 0
+      ]);
+      hullGeo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+      hullGeo.computeVertexNormals();
+      const hull = new THREE.Mesh(
+        hullGeo,
+        new THREE.MeshStandardMaterial({ color: isNight ? 0xf2c2cf : 0xffe4ec, roughness: 0.65, side: THREE.DoubleSide })
+      );
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(hullGeo),
+        new THREE.LineBasicMaterial({ color: p.ink })
+      );
+      boat.add(hull, edges);
+      return boat;
+    }
+
+    // 陽台手繪城市天際線剪影
+    function createSkylineTex() {
+      const p = palette();
+      return makeCanvasTex(1024, 320, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 3;
+        let x = 10;
+        let idx = 0;
+        while (x < w - 20) {
+          const bw = 44 + ((idx * 37) % 62);
+          const bh = 70 + ((idx * 53) % 160);
+          ctx.fillStyle = idx % 2 === 0
+            ? (isNight ? 'rgba(62,45,82,0.72)' : 'rgba(255,235,240,0.88)')
+            : (isNight ? 'rgba(48,34,66,0.72)' : 'rgba(255,246,248,0.92)');
+          ctx.fillRect(x, h - bh, bw, bh);
+          ctx.globalAlpha = 0.55;
+          sketchyRect(ctx, x, h - bh, bw, bh, 1.8);
+          // 窗戶小格
+          ctx.globalAlpha = 0.35;
+          for (let wy = h - bh + 18; wy < h - 22; wy += 24) {
+            for (let wx = x + 12; wx < x + bw - 14; wx += 18) {
+              ctx.fillStyle = isNight ? '#ffd98e' : p.soft;
+              ctx.fillRect(wx, wy, 8, 12);
+            }
+          }
+          x += bw + 10;
+          idx++;
+        }
+        ctx.globalAlpha = 1;
+      });
+    }
+
+    // 手繪雲朵貼圖
+    function createCloudTex() {
+      const p = palette();
+      return makeCanvasTex(320, 180, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = isNight ? 'rgba(65, 48, 86, 0.8)' : 'rgba(255, 252, 253, 0.94)';
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(105, 112, 42, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.arc(155, 78, 48, Math.PI * 1.05, Math.PI * 1.92);
+        ctx.arc(218, 108, 42, Math.PI * 1.4, Math.PI * 0.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 0.65;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      });
+    }
+
+    // 浮筒木牌紋理（Contact 碼頭）
+    function createBuoySignTex(label, sub, tinted = false) {
+      const p = palette();
+      return makeCanvasTex(512, 210, (ctx, w, h) => {
+        ctx.fillStyle = tinted ? (isNight ? '#5c365f' : '#ffd8e4') : (isNight ? '#342544' : '#f9e6ea');
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 6;
+        sketchyRect(ctx, 12, 12, w - 24, h - 24, 3);
+        ctx.globalAlpha = 0.25;
+        sketchyLine(ctx, 20, h * 0.34, w - 20, h * 0.34, 2);
+        sketchyLine(ctx, 20, h * 0.68, w - 20, h * 0.68, 2);
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = p.ink;
+        ctx.font = '700 48px "DM Sans", "Noto Serif TC", sans-serif';
+        ctx.fillText(label, w / 2, 106);
+        if (sub) {
+          ctx.fillStyle = p.accent;
+          ctx.font = '700 26px "Caveat", "Noto Serif TC", sans-serif';
+          ctx.fillText(sub, w / 2, 162);
+        }
+      });
+    }
+
+    // ============================================================
+    // 7. Three.js 6 展間 3D 引擎
+    // ============================================================
+    const stageEl = document.getElementById('stage3d');
+    const canvas = document.getElementById('stageCanvas');
+    const hoverTag = document.getElementById('hoverTag');
+    const waypointLayer = document.getElementById('waypointLayer');
+    const curtain = document.getElementById('curtain');
+    const curtainLabel = document.getElementById('curtainLabel');
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 140);
+
+    // 柔和粉嫩立體光影系統（讓 3D 煎蛋有圓潤溫柔的體積光感）
+    const ambLight = new THREE.AmbientLight(0xfff5f8, 0.72);
+    scene.add(ambLight);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xe8aeb9, 0.45);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xfff9f0, 0.78);
+    dirLight.position.set(5, 10, 9);
+    scene.add(dirLight);
+    const rimLight = new THREE.DirectionalLight(0xf6b8c9, 0.42);
+    rimLight.position.set(-7, 4, -6);
+    scene.add(rimLight);
+
+    // 精準全螢幕響應式鏡頭距離計算器（確保任何比例的手機／平板／電腦皆完整呈現！）
+    function computeFitDist(worldW, worldH, margin = 1.14) {
+      const vw = Math.max(1, window.innerWidth);
+      const vh = Math.max(1, window.innerHeight);
+      const aspect = Math.max(0.32, vw / vh);
+      const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+      const tanHalfV = Math.tan(vFovRad / 2);
+      // 預留頂部 HUD 與底部任務列的安全垂直留白
+      const hudReserve = vh < 680 ? 1.24 : 1.14;
+      const dH = (worldH * hudReserve / 2) / tanHalfV;
+      const dW = (worldW * margin / 2) / (tanHalfV * aspect);
+      return Math.max(dH, dW);
+    }
+
+    // 預先快取 15 張實拍作品材質（不裁切）
+    const texLoader = new THREE.TextureLoader();
+    const artworkTexCache = {};
+    WORKS_DATA.forEach((w) => {
+      const t = texLoader.load(`./assets/images/${w.file}`);
+      t.encoding = THREE.sRGBEncoding;
+      artworkTexCache[w.id] = t;
+    });
+
+    // 各房間狀態變數
+    let activeGroup = null;
+    let clickables = [];
+    let roomWaypoints = [];
+    let roomCleanup = () => {};
+    let roomUpdate = () => {};
+
+    // 共用輸入狀態（滑鼠視差、滾輪、拖曳）
+    let mouseNdcX = 0, mouseNdcY = 0;
+    let scrollTarget = 0, scrollCurrent = 0;
+    let dragRotTarget = 0, dragRotCurrent = 0;
+    let isDragging = false, dragMoved = 0, prevPx = 0, prevPy = 0;
+    let hoveredObj = null;
+
+    function applySceneAtmosphere() {
+      const p = palette();
+      scene.background = new THREE.Color(p.fog);
+      scene.fog = new THREE.FogExp2(p.fog, currentRoom === 'corridor' ? 0.042 : (currentRoom === 'about' ? 0.028 : 0.018));
+    }
+
+    function clearRoom() {
+      roomCleanup();
+      roomCleanup = () => {};
+      roomUpdate = () => {};
+      if (activeGroup) {
+        scene.remove(activeGroup);
+        activeGroup = null;
+      }
+      clickables = [];
+      roomWaypoints = [];
+      waypointLayer.innerHTML = '';
+      hoveredObj = null;
+      hoverTag.style.display = 'none';
+      scrollTarget = 0;
+      scrollCurrent = 0;
+      dragRotTarget = 0;
+      dragRotCurrent = 0;
+    }
+
+    function addWaypointAnchor(obj3d, labelZh, labelEn, onClick) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'paper-scrap waypoint-pill';
+      btn.textContent = english ? labelEn : labelZh;
+      btn.onclick = onClick;
+      waypointLayer.appendChild(btn);
+      roomWaypoints.push({ obj3d, el: btn, labelZh, labelEn, rx: null, ry: null });
+    }
+
+    // ------------------------------------------------------------
+    // ROOM 1: EXTERIOR FACADE（手繪工作室外觀 + 雙開門）
+    // ------------------------------------------------------------
+    function buildExterior() {
+      const g = new THREE.Group();
+      const p = palette();
+      const brickTex = createBrickTex();
+      brickTex.repeat.set(6, 4);
+      const cloudTex = createCloudTex();
+
+      // 寬大粉彩磚牆立面（即使極窄手機自動拉遠鏡頭也不會露邊）
+      const wall = new THREE.Mesh(
+        new THREE.PlaneGeometry(42, 24),
+        new THREE.MeshBasicMaterial({ map: brickTex })
+      );
+      wall.position.set(0, 3.5, -4);
+      g.add(wall);
+
+      // 寬大木紋地面
+      const floorTex = createPlankTex();
+      floorTex.repeat.set(6, 10);
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(48, 32),
+        new THREE.MeshBasicMaterial({ map: floorTex })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(0, -2.1, 4);
+      g.add(ground);
+
+      // 上方懸掛 PORTFOLIO / 半熟蛋 招牌
+      const signGroup = new THREE.Group();
+      signGroup.position.set(0, 3.35, -3.55);
+      const signTex = createSignboardTex('半熟蛋的非商業委託', 'HANJUKU EGG · PORTFOLIO', { w: 760, h: 210, titleSize: 48 });
+      const signMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.6, 1.28),
+        new THREE.MeshBasicMaterial({ map: signTex })
+      );
+      signGroup.add(signMesh);
+      g.add(signGroup);
+
+      // 雙開木門（左門＋右門，滑鼠懸停水彩染粉＋微開！）
+      const doorLeftTex = createDoorTex('推開大門', 'ENTER', [{ txt: '大頭 $500', bg: '#ffdce6' }, { txt: '🍳 半熟蛋', bg: '#fff0c7' }], false);
+      const doorLeftTint = createDoorTex('推開大門', 'CLICK!', [{ txt: '大頭 $500', bg: '#ffdce6' }, { txt: '🍳 半熟蛋', bg: '#fff0c7' }], true);
+      const doorRightTex = createDoorTex('歡迎光臨', 'STUDIO', [{ txt: '雙人委託', bg: '#e8dcf7' }, { txt: '組合包', bg: '#fde2d2' }], false);
+      const doorRightTint = createDoorTex('歡迎光臨', 'CLICK!', [{ txt: '雙人委託', bg: '#e8dcf7' }, { txt: '組合包', bg: '#fde2d2' }], true);
+
+      const leftPivot = new THREE.Group();
+      leftPivot.position.set(-1.52, -0.05, -3.72);
+      const leftDoor = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.5, 4.05),
+        new THREE.MeshBasicMaterial({ map: doorLeftTex, side: THREE.DoubleSide })
+      );
+      leftDoor.position.x = 0.75;
+      leftDoor.userData = {
+        hoverZh: '🚪 點擊進入粉霧 3D 展間長廊',
+        hoverEn: '🚪 Click doors to enter 3D corridor',
+        baseTex: doorLeftTex,
+        tintTex: doorLeftTint,
+        onClick: () => { unlockAchievement('explorer'); transitionToRoom('corridor'); }
+      };
+      leftPivot.add(leftDoor);
+      g.add(leftPivot);
+
+      const rightPivot = new THREE.Group();
+      rightPivot.position.set(1.52, -0.05, -3.72);
+      const rightDoor = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.5, 4.05),
+        new THREE.MeshBasicMaterial({ map: doorRightTex, side: THREE.DoubleSide })
+      );
+      rightDoor.position.x = -0.75;
+      rightDoor.userData = {
+        hoverZh: '🚪 點擊進入粉霧 3D 展間長廊',
+        hoverEn: '🚪 Click doors to enter 3D corridor',
+        baseTex: doorRightTex,
+        tintTex: doorRightTint,
+        onClick: () => { unlockAchievement('explorer'); transitionToRoom('corridor'); }
+      };
+      rightPivot.add(rightDoor);
+      g.add(rightPivot);
+
+      clickables.push(leftDoor, rightDoor);
+
+      // 門口右側：立體 3D 手繪描邊漂浮煎蛋吉祥物＋地面柔和橢圓投影
+      const mascotEgg = create3DSketchEgg({ scale: 1.05, baseY: -0.78 });
+      mascotEgg.group.position.set(3.2, -0.78, -2.35);
+      mascotEgg.hitMesh.userData = {
+        hoverZh: '🍳 立體半熟蛋迎賓中！點我彈跳互動 ♡',
+        hoverEn: '🍳 3D Hanjuku Egg! Click to bounce ♡',
+        onClick: () => {
+          mascotEgg.state.triggerBounce();
+          eggQuoteIdx = (eggQuoteIdx + 1) % EGG_QUOTES_ZH.length;
+          showToast('🍳 ' + (english ? EGG_QUOTES_EN[eggQuoteIdx] : EGG_QUOTES_ZH[eggQuoteIdx]));
+        }
+      };
+      g.add(mascotEgg.group);
+      clickables.push(mascotEgg.hitMesh);
+
+      const eggShadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.95, 24),
+        new THREE.MeshBasicMaterial({ color: p.soft, transparent: true, opacity: isNight ? 0.28 : 0.45 })
+      );
+      eggShadow.rotation.x = -Math.PI / 2;
+      eggShadow.scale.set(1.1, 0.55, 1);
+      eggShadow.position.set(3.2, -2.07, -2.35);
+      g.add(eggShadow);
+
+      // 左側手繪小櫻花盆栽（樹幹自然藏在樹冠後）
+      const treeGroup = new THREE.Group();
+      treeGroup.position.set(-3.4, -2.1, -2.4);
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.13, 0.21, 1.85, 8),
+        new THREE.MeshBasicMaterial({ color: p.ink })
+      );
+      trunk.position.set(0, 0.92, -0.08);
+      treeGroup.add(trunk);
+      const canopy = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 2.2),
+        new THREE.MeshBasicMaterial({ map: cloudTex, color: 0xffd5e1, transparent: true })
+      );
+      canopy.position.set(0, 2.45, 0.22);
+      treeGroup.add(canopy);
+      g.add(treeGroup);
+
+      // 天空飄浮雲朵
+      const clouds = [];
+      [[-4.8, 4.3, -4.5], [4.9, 4.1, -4.4], [0.5, 4.9, -4.6]].forEach(([cx, cy, cz]) => {
+        const cm = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.8, 1.55),
+          new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, opacity: 0.92 })
+        );
+        cm.position.set(cx, cy, cz);
+        g.add(cm);
+        clouds.push(cm);
+      });
+
+      // 大門上方清晰入口標誌
+      const doorAnchor = new THREE.Object3D();
+      doorAnchor.position.set(0, -1.65, -3.5);
+      g.add(doorAnchor);
+      addWaypointAnchor(doorAnchor, '🚪 推開大門進入展間', '🚪 Enter Studio', () => {
+        unlockAchievement('explorer');
+        transitionToRoom('corridor');
+      });
+
+      const initZ = -3.0 + computeFitDist(10.6, 7.6, 1.12);
+      camera.position.set(0, 0.5, initZ);
+      camera.lookAt(0, 0.55, -3.5);
+
+      roomUpdate = (t) => {
+        const doorHov = hoveredObj === leftDoor || hoveredObj === rightDoor;
+        leftDoor.material.map = doorHov ? leftDoor.userData.tintTex : leftDoor.userData.baseTex;
+        rightDoor.material.map = doorHov ? rightDoor.userData.tintTex : rightDoor.userData.baseTex;
+        const targetAng = doorHov ? 0.34 : 0;
+        leftPivot.rotation.y += (targetAng - leftPivot.rotation.y) * 0.12;
+        rightPivot.rotation.y += (-targetAng - rightPivot.rotation.y) * 0.12;
+
+        signGroup.rotation.z = Math.sin(t * 1.4) * 0.025;
+        mascotEgg.state.update(t, mouseNdcX, mouseNdcY, hoveredObj === mascotEgg.hitMesh);
+        const sPulse = 1 - (mascotEgg.group.position.y - (-0.78)) * 0.25;
+        eggShadow.scale.set(1.08 * sPulse, 0.54 * sPulse, 1);
+        clouds.forEach((c, idx) => { c.position.x += Math.sin(t * 0.3 + idx) * 0.0025; });
+
+        // 隨時依螢幕寬高比例自動縮放鏡頭，確保樹、看板、雙門與立體煎蛋完整呈現！
+        const zDist = -3.0 + computeFitDist(10.6, 7.6, 1.12);
+        const pxAmp = window.innerWidth < 760 ? 0.28 : 0.52;
+        camera.position.x += (mouseNdcX * pxAmp - camera.position.x) * 0.07;
+        camera.position.y += (0.5 + mouseNdcY * 0.22 - camera.position.y) * 0.07;
+        camera.position.z += (zDist - camera.position.z) * 0.1;
+        camera.lookAt(0, 0.55, -3.5);
+      };
+
+      activeGroup = g;
+      scene.add(g);
+    }
+
+    // ------------------------------------------------------------
+    // ROOM 2: CENTRAL CORRIDOR（粉霧木紋長廊 Hub）
+    // ------------------------------------------------------------
+    function buildCorridor() {
+      const g = new THREE.Group();
+      const p = palette();
+      const plankTex = createPlankTex();
+
+      // 長廊木地板
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.2, 42),
+        new THREE.MeshBasicMaterial({ map: plankTex })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, -1.8, -14);
+      g.add(floor);
+
+      // 左右手繪白粉牆面
+      const wallTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = p.paper;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = p.ink;
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 2;
+        sketchyLine(ctx, 0, h - 74, w, h - 74, 1.5);
+        sketchyLine(ctx, 0, 62, w, 62, 1.5);
+        for (let x = 64; x < w; x += 128) sketchyLine(ctx, x, 62, x, h - 74, 1.2);
+        ctx.globalAlpha = 1;
+      }, 6, 1);
+
+      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(42, 6.2), new THREE.MeshBasicMaterial({ map: wallTex }));
+      leftWall.rotation.y = Math.PI / 2;
+      leftWall.position.set(-3.6, 1.3, -14);
+      g.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(42, 6.2), new THREE.MeshBasicMaterial({ map: wallTex }));
+      rightWall.rotation.y = -Math.PI / 2;
+      rightWall.position.set(3.6, 1.3, -14);
+      g.add(rightWall);
+
+      // 入口迎賓立體 3D 手繪半熟蛋與手寫主標題（與網站粉墨手繪高度統一）
+      const heroBanner = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 1.35),
+        new THREE.MeshBasicMaterial({ map: createSignboardTex('HANJUKU EGG', '半熟蛋的非商業委託 · 往下滾動探索長廊 ↓', { w: 780, h: 230, titleSize: 56, subSize: 28 }), transparent: true })
+      );
+      heroBanner.position.set(0, 2.25, -2.5);
+      g.add(heroBanner);
+
+      const heroEgg = create3DSketchEgg({ scale: 0.92, baseY: 0.28 });
+      heroEgg.group.position.set(0, 0.28, -2.2);
+      heroEgg.hitMesh.userData = {
+        hoverZh: '🍳 點點立體半熟蛋彈跳聽小提醒！',
+        hoverEn: '🍳 Click 3D Hanjuku Egg!',
+        onClick: () => {
+          heroEgg.state.triggerBounce();
+          eggQuoteIdx = (eggQuoteIdx + 1) % EGG_QUOTES_ZH.length;
+          showToast('🍳 ' + (english ? EGG_QUOTES_EN[eggQuoteIdx] : EGG_QUOTES_ZH[eggQuoteIdx]));
+        }
+      };
+      g.add(heroEgg.group);
+      clickables.push(heroEgg.hitMesh);
+
+      // 長廊兩側 4 道主題房間大門（錯開擺放、絕不重疊）
+      const corridorDoors = [
+        { room: 'about', side: -1, z: -6.5, zh: '01 雲端委託須知', en: '01 About & Notes', sub: 'CLOUD FLIGHT', stickers: [{ txt: '注意事項', bg: '#ffe3ec' }, { txt: '委託模板', bg: '#fff0c7' }] },
+        { room: 'pricing', side: 1, z: -11.5, zh: '02 價目旋轉塔', en: '02 Pricing Studio', sub: '3D STUDIO', stickers: [{ txt: '大頭 $500', bg: '#ffe0cc' }, { txt: '全身 $900', bg: '#ffdce6' }] },
+        { room: 'gallery', side: -1, z: -16.8, zh: '03 曬衣繩畫廊', en: '03 The Gallery', sub: '15 ARTWORKS', stickers: [{ txt: '完整不裁切', bg: '#e8dcf7' }, { txt: '15 張原圖', bg: '#ffdce6' }] },
+        { room: 'contact', side: 1, z: -22.0, zh: '04 波浪聯絡碼頭', en: '04 Contact Pier', sub: 'THREADS / IG', stickers: [{ txt: 'Threads', bg: '#d6ecfa' }, { txt: 'Instagram', bg: '#ffdce6' }] }
+      ];
+
+      const doorMeshes = [];
+      corridorDoors.forEach((d) => {
+        const baseTex = createDoorTex(d.zh, d.sub, d.stickers, false);
+        const tintTex = createDoorTex(d.zh, 'OPEN →', d.stickers, true);
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.15, 3.35),
+          new THREE.MeshBasicMaterial({ map: baseTex })
+        );
+        mesh.position.set(d.side * 3.52, -0.08, d.z);
+        mesh.rotation.y = d.side === -1 ? Math.PI / 2 : -Math.PI / 2;
+        mesh.userData = {
+          hoverZh: `🚪 進入「${d.zh}」`,
+          hoverEn: `🚪 Enter ${d.en}`,
+          baseTex,
+          tintTex,
+          onClick: () => transitionToRoom(d.room)
+        };
+        g.add(mesh);
+        clickables.push(mesh);
+        doorMeshes.push(mesh);
+
+        // 門邊迷你作品預覽畫框（讓長廊更有美術館感）
+        const previewWork = WORKS_DATA[corridorDoors.indexOf(d) * 3];
+        if (previewWork) {
+          const frame = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.1, 1.1 / previewWork.aspect),
+            new THREE.MeshBasicMaterial({ map: artworkTexCache[previewWork.id] })
+          );
+          frame.position.set(-d.side * 3.52, 0.55, d.z);
+          frame.rotation.y = d.side === -1 ? -Math.PI / 2 : Math.PI / 2;
+          frame.userData = {
+            hoverZh: `🖼️ 預覽作品：${previewWork.titleZh}（點擊前往畫廊）`,
+            hoverEn: `🖼️ Preview: ${previewWork.titleEn}`,
+            onClick: () => transitionToRoom('gallery')
+          };
+          g.add(frame);
+          clickables.push(frame);
+        }
+
+        // 防重疊浮動快捷標誌
+        const wp = new THREE.Object3D();
+        wp.position.set(d.side * 2.4, 1.55, d.z);
+        g.add(wp);
+        addWaypointAnchor(wp, `🚪 ${d.zh}`, `🚪 ${d.en}`, () => transitionToRoom(d.room));
+      });
+
+      // 長廊遠方 ∞ 門框
+      const endSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 1.5),
+        new THREE.MeshBasicMaterial({ map: createSignboardTex('∞', '點擊開啟展間地圖 MAP', { w: 512, h: 240, titleSize: 78, subSize: 28 }) })
+      );
+      endSign.position.set(0, 0.4, -27.5);
+      endSign.userData = {
+        hoverZh: '🗺️ 開啟手繪展間地圖',
+        hoverEn: '🗺️ Open Studio Map',
+        onClick: () => document.getElementById('mapOverlay').classList.add('show')
+      };
+      g.add(endSign);
+      clickables.push(endSign);
+
+      // 飄浮粉櫻花點點
+      const spCount = 70;
+      const spPos = new Float32Array(spCount * 3);
+      for (let i = 0; i < spCount; i++) {
+        spPos[i * 3] = (Math.random() - 0.5) * 6.4;
+        spPos[i * 3 + 1] = Math.random() * 4.5 - 1.2;
+        spPos[i * 3 + 2] = -Math.random() * 28;
+      }
+      const spGeo = new THREE.BufferGeometry();
+      spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+      const petals = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0xe8aeb9, size: 0.12, transparent: true, opacity: 0.85 }));
+      g.add(petals);
+
+      const startFitZ = -2.2 + computeFitDist(6.4, 5.2, 1.08);
+      camera.position.set(0, 0.55, startFitZ);
+
+      roomUpdate = (t) => {
+        scrollTarget = Math.max(0, Math.min(22, scrollTarget));
+        scrollCurrent += (scrollTarget - scrollCurrent) * 0.085;
+        if (scrollCurrent > 2.2) unlockAchievement('wanderer');
+
+        const responsiveStart = -2.2 + computeFitDist(6.4, 5.2, 1.08);
+        const camZ = responsiveStart - scrollCurrent;
+        camera.position.x += (mouseNdcX * 0.38 - camera.position.x) * 0.07;
+        camera.position.y += (0.55 + mouseNdcY * 0.2 + Math.sin(scrollCurrent * 2.2) * 0.03 - camera.position.y) * 0.07;
+        camera.position.z += (camZ - camera.position.z) * 0.14;
+        camera.lookAt(mouseNdcX * 0.65, 0.48 + mouseNdcY * 0.22, camera.position.z - 7.5);
+
+        // 往前走時，半熟蛋與入口看板自動優雅讓道至右側上方，完全不擋路；退回入口會再飄回中央迎賓！
+        const dodgeRaw = THREE.MathUtils.clamp((scrollCurrent - 0.25) / 2.4, 0, 1);
+        const dodge = 1 - Math.pow(1 - dodgeRaw, 3);
+        const targetEggX = dodge * 2.6;
+        heroEgg.group.position.x += (targetEggX - heroEgg.group.position.x) * 0.14;
+        heroEgg.state.baseY = 0.28 + dodge * 0.85;
+        const targetEggScale = 0.92 - dodge * 0.16;
+        heroEgg.group.scale.setScalar(
+          heroEgg.group.scale.x + (targetEggScale - heroEgg.group.scale.x) * 0.14
+        );
+        heroEgg.state.update(t, mouseNdcX - dodge * 1.15, mouseNdcY, hoveredObj === heroEgg.hitMesh);
+
+        heroBanner.position.y += ((2.25 + dodge * 1.55) - heroBanner.position.y) * 0.14;
+        heroBanner.material.opacity = Math.max(0, 1 - dodge * 1.2);
+        heroBanner.visible = heroBanner.material.opacity > 0.02;
+
+        doorMeshes.forEach((m) => {
+          const isH = hoveredObj === m;
+          m.material.map = isH ? m.userData.tintTex : m.userData.baseTex;
+        });
+      };
+
+      activeGroup = g;
+      scene.add(g);
+    }
+
+    // ------------------------------------------------------------
+    // ROOM 3: ABOUT / GUIDELINES（雲端紙飛機巡航）
+    // ------------------------------------------------------------
+    function buildAbout() {
+      const g = new THREE.Group();
+      const p = palette();
+      const cloudTex = createCloudTex();
+
+      // 3D 粉彩折紙飛機（前景主角，隨滾動與滑鼠優雅側傾飛行！）
+      const planeGroup = new THREE.Group();
+      const wingGeo = new THREE.BufferGeometry();
+      const verts = new Float32Array([
+        0, 0, -1.1,   -0.75, 0.14, 0.65,   -0.08, -0.05, 0.55,
+        0, 0, -1.1,    0.08, -0.05, 0.55,   0.75, 0.14, 0.65,
+        0, 0, -1.1,   -0.08, -0.05, 0.55,   0, -0.26, 0.52,
+        0, 0, -1.1,    0, -0.26, 0.52,      0.08, -0.05, 0.55
+      ]);
+      wingGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      wingGeo.computeVertexNormals();
+      const planeMat = new THREE.MeshBasicMaterial({ color: isNight ? 0xf2c2cf : 0xffe4ec, side: THREE.DoubleSide });
+      const planeMesh = new THREE.Mesh(wingGeo, planeMat);
+      const planeEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(wingGeo),
+        new THREE.LineBasicMaterial({ color: p.ink })
+      );
+      planeGroup.add(planeMesh, planeEdges);
+      g.add(planeGroup);
+
+      // 沿雲端飛行路徑排列的 4 座手繪須知里程碑雲板
+      const stops = [
+        { x: -1.4, y: 0.9, z: -6, kicker: '01 / CREATOR', title: '半熟蛋的非商業委託', lines: ['暱稱：半熟蛋（Hanjuku Egg）', '歡迎攜帶完整設定資料洽詢委託', '滾動滑鼠操控紙飛機飛越雲海 ✈️'] },
+        { x: 1.5, y: 0.7, z: -14, kicker: '02 / NOTICE', title: '📌 委託三大注意事項', lines: ['• 委託資料必須備齊，不接受擠牙膏式要求', '• 付款時間：開始繪製草稿前日內付清', '• 成品皆會打滿版浮水印作為範例公開'] },
+        { x: -1.2, y: 1.0, z: -22, kicker: '03 / ORDER TEMPLATE', title: '📋 委託單格式模板', lines: ['• 委託人暱稱 / 委託項目 / 人數', '• 角色完整設定圖與外觀特徵', '• 右側紙卡可「一鍵複製」直接貼上私訊！'] },
+        { x: 0.4, y: 0.8, z: -30, kicker: '04 / NEXT STOP', title: '✨ 準備好看作品了嗎？', lines: ['前往「陽台曬衣繩畫廊」欣賞 15 張完整原圖', '或到「3D 價目旋轉塔」試算委託金額！', '點擊上方 🗺️ 地圖即可隨時瞬移 ♡'] }
+      ];
+
+      stops.forEach((st) => {
+        const board = new THREE.Mesh(
+          new THREE.PlaneGeometry(5.2, 3.1),
+          new THREE.MeshBasicMaterial({ map: createCloudCardTex(st.kicker, st.title, st.lines) })
+        );
+        board.position.set(st.x, st.y, st.z);
+        g.add(board);
+      });
+
+      // 立體 3D 手繪半熟蛋漂浮在第一朵粉雲上
+      const cloudEgg = create3DSketchEgg({ scale: 0.95, baseY: 1.4 });
+      cloudEgg.group.position.set(1.9, 1.4, -5.2);
+      cloudEgg.hitMesh.userData = {
+        hoverZh: '🍳 雲端立體半熟蛋！點我彈跳換台詞',
+        hoverEn: '🍳 3D Cloud Egg! Click me',
+        onClick: () => {
+          cloudEgg.state.triggerBounce();
+          eggQuoteIdx = (eggQuoteIdx + 1) % EGG_QUOTES_ZH.length;
+          showToast('🍳 ' + (english ? EGG_QUOTES_EN[eggQuoteIdx] : EGG_QUOTES_ZH[eggQuoteIdx]));
+          renderRoomPanel();
+        }
+      };
+      g.add(cloudEgg.group);
+      clickables.push(cloudEgg.hitMesh);
+
+      // 沿途滿滿手繪蓬鬆粉白雲朵
+      for (let i = 0; i < 28; i++) {
+        const cm = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.6 + (i % 3) * 0.9, 1.45 + (i % 3) * 0.5),
+          new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, opacity: 0.92 })
+        );
+        const side = i % 2 === 0 ? -1 : 1;
+        cm.position.set(side * (2.6 + (i % 4) * 1.4), -1.4 + (i % 5) * 1.1, -i * 1.4 + 2);
+        g.add(cm);
+      }
+
+      roomUpdate = (t) => {
+        scrollTarget = Math.max(0, Math.min(25, scrollTarget));
+        scrollCurrent += (scrollTarget - scrollCurrent) * 0.08;
+        if (scrollCurrent > 2.4) unlockAchievement('skywalker');
+
+        const curveX = Math.sin(scrollCurrent * 0.22) * 1.4;
+        const fitStart = -5.5 + computeFitDist(7.6, 5.0, 1.1);
+        const camZ = fitStart - scrollCurrent;
+        camera.position.x += (curveX + mouseNdcX * 0.45 - camera.position.x) * 0.08;
+        camera.position.y += (0.85 + Math.cos(scrollCurrent * 0.25) * 0.22 + mouseNdcY * 0.22 - camera.position.y) * 0.08;
+        camera.position.z += (camZ - camera.position.z) * 0.14;
+        camera.lookAt(curveX * 0.65, 0.78, camera.position.z - 8);
+
+        // 紙飛機在鏡頭前方滑翔並隨轉彎傾斜
+        planeGroup.position.set(
+          camera.position.x - 0.12 + mouseNdcX * 0.4,
+          camera.position.y - 0.62 + Math.sin(t * 2.4) * 0.06,
+          camera.position.z - 2.65
+        );
+        planeGroup.rotation.z = -mouseNdcX * 0.35 - Math.cos(scrollCurrent * 0.22) * 0.18;
+        planeGroup.rotation.x = mouseNdcY * 0.18 + Math.sin(t * 2.4) * 0.04;
+        // 紙飛機接近時，雲端半熟蛋也輕輕往右上方讓開航道
+        const cloudDistZ = camera.position.z - cloudEgg.group.position.z;
+        const cDodgeRaw = THREE.MathUtils.clamp((6.8 - cloudDistZ) / 3.8, 0, 1);
+        const cDodge = 1 - Math.pow(1 - cDodgeRaw, 3);
+        cloudEgg.group.position.x += ((1.9 + cDodge * 1.7) - cloudEgg.group.position.x) * 0.12;
+        cloudEgg.state.baseY = 1.4 + cDodge * 0.6;
+        cloudEgg.state.update(t, mouseNdcX - cDodge * 0.9, mouseNdcY, hoveredObj === cloudEgg.hitMesh);
+      };
+
+      activeGroup = g;
+      scene.add(g);
+    }
+
+    // ------------------------------------------------------------
+    // ROOM 4: GALLERY（陽台曬衣繩 3D 畫廊 — 15 張完整原圖不裁切！）
+    // ------------------------------------------------------------
+    let rebuildGalleryCards = () => {};
+
+    function buildGallery() {
+      const g = new THREE.Group();
+      const p = palette();
+      const cloudTex = createCloudTex();
+      const skylineTex = createSkylineTex();
+
+      // 陽台遠景手繪天際線與飄浮雲
+      const skyline = new THREE.Mesh(
+        new THREE.PlaneGeometry(34, 9.5),
+        new THREE.MeshBasicMaterial({ map: skylineTex, transparent: true })
+      );
+      skyline.position.set(0, -1.6, -15);
+      g.add(skyline);
+
+      [[-7.5, 4.2, -13], [6.8, 3.8, -12], [0.5, 4.8, -14]].forEach(([cx, cy, cz]) => {
+        const cm = new THREE.Mesh(
+          new THREE.PlaneGeometry(4.6, 2.5),
+          new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true })
+        );
+        cm.position.set(cx, cy, cz);
+        g.add(cm);
+      });
+
+      // 手繪陽台木欄杆（前景下方）
+      const railMat = new THREE.MeshBasicMaterial({ color: p.ink });
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(16, 0.12, 0.12), railMat);
+      topRail.position.set(0, -1.72, -1.6);
+      g.add(topRail);
+      for (let x = -7.2; x <= 7.2; x += 1.2) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.08), railMat);
+        post.position.set(x, -2.38, -1.6);
+        g.add(post);
+      }
+
+      // 弧形曬衣繩（Catenary Curve）
+      const ropePts = [];
+      for (let i = 0; i <= 40; i++) {
+        const u = (i / 40) * 2 - 1;
+        ropePts.push(new THREE.Vector3(u * 9.5, 1.85 - Math.cos(u * 1.1) * 0.25, -4.3 - Math.abs(u) * 1.4));
+      }
+      const ropeLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(ropePts),
+        new THREE.LineBasicMaterial({ color: p.ink })
+      );
+      g.add(ropeLine);
+
+      // 懸掛作品群組（依篩選分類動態重建）
+      const cardsHolder = new THREE.Group();
+      g.add(cardsHolder);
+      let hangingCards = [];
+
+      rebuildGalleryCards = () => {
+        while (cardsHolder.children.length) cardsHolder.remove(cardsHolder.children[0]);
+        clickables = [];
+        hangingCards = [];
+        scrollTarget = 0;
+        scrollCurrent = 0;
+
+        const items = galleryCat === 'all' ? WORKS_DATA : WORKS_DATA.filter((w) => w.cat === galleryCat);
+        items.forEach((item, idx) => {
+          const cardGroup = new THREE.Group();
+
+          // 嚴格保持原圖比例（不裁切！）
+          const isPortrait = item.aspect < 0.9;
+          const artH = isPortrait ? 2.48 : 2.18;
+          const artW = artH * item.aspect;
+          const pad = 0.16;
+
+          // 粉霧相紙外框（不遮任何一像素作品）
+          const paperBack = new THREE.Mesh(
+            new THREE.PlaneGeometry(artW + pad * 2, artH + pad * 2 + 0.34),
+            new THREE.MeshBasicMaterial({ color: isNight ? 0x2f223d : 0xffffff })
+          );
+          paperBack.position.y = -0.14;
+          cardGroup.add(paperBack);
+
+          // 手繪外框線
+          const borderLines = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.PlaneGeometry(artW + pad * 2, artH + pad * 2 + 0.34)),
+            new THREE.LineBasicMaterial({ color: p.ink })
+          );
+          borderLines.position.y = -0.14;
+          borderLines.position.z = 0.01;
+          cardGroup.add(borderLines);
+
+          // 原圖本體（100% 完整比例）
+          const artMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(artW, artH),
+            new THREE.MeshBasicMaterial({ map: artworkTexCache[item.id] })
+          );
+          artMesh.position.z = 0.02;
+          artMesh.userData = {
+            hoverZh: `🖼️ ${item.titleZh}（${item.subZh}）· 點擊放大鑑賞`,
+            hoverEn: `🖼️ ${item.titleEn} · Click to inspect`,
+            cardGroup,
+            onClick: () => openLightboxFor(item.id)
+          };
+          cardGroup.add(artMesh);
+          clickables.push(artMesh);
+
+          // 底部手寫作品名稱條
+          const capTex = makeCanvasTex(360, 64, (ctx, w, h) => {
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = p.ink;
+            ctx.textAlign = 'center';
+            ctx.font = '700 28px "Noto Serif TC", sans-serif';
+            ctx.fillText(english ? item.titleEn : item.titleZh, w / 2, 42);
+          });
+          const capMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(artW + pad, 0.32),
+            new THREE.MeshBasicMaterial({ map: capTex, transparent: true })
+          );
+          capMesh.position.set(0, -(artH / 2 + 0.22), 0.025);
+          cardGroup.add(capMesh);
+
+          // 頂部可愛粉木夾子（Clothespin）
+          const pin = new THREE.Mesh(
+            new THREE.BoxGeometry(0.16, 0.36, 0.14),
+            new THREE.MeshBasicMaterial({ color: 0xd99eaa })
+          );
+          pin.position.set(0, artH / 2 + pad + 0.08, 0.05);
+          cardGroup.add(pin);
+
+          cardsHolder.add(cardGroup);
+          hangingCards.push({ group: cardGroup, mesh: artMesh, idx, topOffset: artH / 2 + pad + 0.08 });
+        });
+      };
+
+      rebuildGalleryCards();
+
+      const initGalZ = -4.3 + computeFitDist(4.8, 5.2, 1.18);
+      camera.position.set(0, 0.18, initGalZ);
+
+      roomUpdate = (t) => {
+        const count = hangingCards.length;
+        const maxScroll = Math.max(0, (count - 1) * 2.85);
+        scrollTarget = Math.max(0, Math.min(maxScroll, scrollTarget));
+        scrollCurrent += (scrollTarget - scrollCurrent) * 0.095;
+
+        hangingCards.forEach((c) => {
+          const relX = c.idx * 2.85 - scrollCurrent;
+          // 沿著微微彎曲的曬衣繩排列
+          const curveZ = -4.3 - Math.min(3.5, Math.abs(relX) * 0.22);
+          const ropeY = 1.85 - Math.cos(Math.max(-1.4, Math.min(1.4, relX * 0.14))) * 0.25;
+          const isHov = hoveredObj === c.mesh;
+
+          c.group.position.x = relX;
+          c.group.position.z = curveZ + (isHov ? 0.45 : 0);
+          c.group.position.y = ropeY - c.topOffset + (isHov ? 0.14 : 0);
+          // 懸掛自然微擺 + 懸停抬升
+          c.group.rotation.y = -relX * 0.045;
+          c.group.rotation.z = Math.sin(t * 1.4 + c.idx * 0.8) * 0.022;
+          c.group.rotation.x += ((isHov ? -0.14 : 0) - c.group.rotation.x) * 0.14;
+        });
+
+        const idealZ = -4.3 + computeFitDist(4.8, 5.2, 1.18);
+        camera.position.x += (mouseNdcX * 0.38 - camera.position.x) * 0.06;
+        camera.position.y += (0.18 + mouseNdcY * 0.16 - camera.position.y) * 0.06;
+        camera.position.z += (idealZ - camera.position.z) * 0.1;
+        camera.lookAt(0, 0.1, -4.3);
+      };
+
+      activeGroup = g;
+      scene.add(g);
+    }
+
+    // ------------------------------------------------------------
+    // ROOM 5: PRICING STUDIO（3D 旋轉立體價目塔 — 仿 iTom The Studio）
+    // ------------------------------------------------------------
+    function buildPricing() {
+      const g = new THREE.Group();
+      const p = palette();
+
+      const towerGroup = new THREE.Group();
+      towerGroup.position.set(window.innerWidth > 760 ? -1.1 : 0, 0.2, 0);
+      g.add(towerGroup);
+
+      // 中央手繪線框展示柱
+      const coreEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.CylinderGeometry(1.05, 1.05, 4.4, 8)),
+        new THREE.LineBasicMaterial({ color: p.soft, transparent: true, opacity: 0.6 })
+      );
+      towerGroup.add(coreEdges);
+
+      // 4 面環繞立體價目海報（正面顯示價目、背面手繪粉紙卡背，絕不鏡像反字！）
+      const cardBackTex = makeCanvasTex(256, 340, (ctx, w, h) => {
+        ctx.fillStyle = p.paperAlt;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = p.soft;
+        ctx.lineWidth = 3;
+        for (let i = -h; i < w + h; i += 24) {
+          sketchyLine(ctx, i, 0, i - h, h, 1);
+        }
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 6;
+        sketchyRect(ctx, 12, 12, w - 24, h - 24, 2);
+        ctx.fillStyle = p.accent;
+        ctx.font = '700 42px "Caveat", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🍳', w / 2, h / 2 + 12);
+      });
+      const tierMeshes = [];
+      PRICE_TIERS.forEach((tier, idx) => {
+        const ang = (idx / PRICE_TIERS.length) * Math.PI * 2;
+        const r = 2.45;
+        const cardHolder = new THREE.Group();
+        cardHolder.position.set(Math.sin(ang) * r, (idx % 2 === 0 ? 0.25 : -0.25), Math.cos(ang) * r);
+        cardHolder.rotation.y = ang;
+
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.15, 2.85),
+          new THREE.MeshBasicMaterial({ map: createPriceCardTex(tier, idx === calcTierIdx), side: THREE.FrontSide })
+        );
+        m.userData = {
+          tierIdx: idx,
+          holder: cardHolder,
+          hoverZh: `💰 ${tier.zh} NT$ ${tier.price} · 點擊帶入試算器`,
+          hoverEn: `💰 ${tier.en} NT$ ${tier.price} · Select`,
+          onClick: () => {
+            calcTierIdx = idx;
+            window.__focusPricingTier(idx);
+            renderRoomPanel();
+            unlockAchievement('director');
+          }
+        };
+        const backPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.15, 2.85),
+          new THREE.MeshBasicMaterial({ map: cardBackTex, side: THREE.FrontSide })
+        );
+        backPlane.rotation.y = Math.PI;
+        backPlane.position.z = -0.02;
+
+        cardHolder.add(m, backPlane);
+        towerGroup.add(cardHolder);
+        clickables.push(m);
+        tierMeshes.push(m);
+      });
+
+      window.__focusPricingTier = (idx) => {
+        dragRotTarget = -(idx / PRICE_TIERS.length) * Math.PI * 2;
+        tierMeshes.forEach((m, i) => {
+          if (m.material.map) m.material.map.dispose();
+          m.material.map = createPriceCardTex(PRICE_TIERS[i], i === idx);
+          m.material.needsUpdate = true;
+        });
+      };
+
+      // 懸浮創作符號粒子（✎ ♡ ★ 🍳）
+      const glyphGroup = new THREE.Group();
+      const glyphs = ['✎', '♡', '★', '🍳', 'NT$', '✿'];
+      for (let i = 0; i < 18; i++) {
+        const gTex = makeCanvasTex(96, 96, (ctx) => {
+          ctx.fillStyle = p.accent;
+          ctx.font = '700 44px "Caveat", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(glyphs[i % glyphs.length], 48, 62);
+        });
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gTex, transparent: true, opacity: 0.72 }));
+        const a = (i / 18) * Math.PI * 2;
+        sp.position.set(Math.cos(a) * (4.1 + (i % 3) * 0.7), (i % 5 - 2) * 1.05, Math.sin(a) * 3.8);
+        sp.scale.set(0.65, 0.65, 1);
+        glyphGroup.add(sp);
+      }
+      towerGroup.add(glyphGroup);
+
+      // 塔頂立體迷你半熟蛋冠飾（完整入鏡不切頂！）
+      const towerEgg = create3DSketchEgg({ scale: 0.56, baseY: 2.22 });
+      towerEgg.group.position.set(0, 2.22, 0);
+      towerEgg.hitMesh.userData = {
+        hoverZh: '🍳 價目塔守護蛋！拖曳旋轉價目塔',
+        hoverEn: '🍳 Tower Egg! Drag to spin tower',
+        onClick: () => {
+          towerEgg.state.triggerBounce();
+          dragRotTarget += Math.PI / 2;
+          unlockAchievement('director');
+        }
+      };
+      towerGroup.add(towerEgg.group);
+      clickables.push(towerEgg.hitMesh);
+
+      const initPriceZ = computeFitDist(window.innerWidth > 960 ? 10.4 : 7.0, 7.6, 1.14);
+      camera.position.set(0, 0.6, initPriceZ);
+
+      roomUpdate = (t) => {
+        if (!isDragging) dragRotTarget += 0.0022;
+        dragRotCurrent += (dragRotTarget - dragRotCurrent) * 0.09;
+        towerGroup.rotation.y = dragRotCurrent;
+        const wide = window.innerWidth > 960;
+        const targetX = wide ? -1.45 : 0;
+        const targetY = wide ? -0.15 : (panelMinimized ? 0.1 : 0.72);
+        towerGroup.position.x += (targetX - towerGroup.position.x) * 0.08;
+        towerGroup.position.y += (targetY - towerGroup.position.y) * 0.08;
+        glyphGroup.rotation.y = -t * 0.14;
+        towerEgg.state.update(t, mouseNdcX * 0.5, mouseNdcY * 0.5, hoveredObj === towerEgg.hitMesh);
+
+        tierMeshes.forEach((m, idx) => {
+          const isH = hoveredObj === m;
+          const baseY = idx % 2 === 0 ? 0.25 : -0.25;
+          const hObj = m.userData.holder || m;
+          hObj.position.y += ((baseY + Math.sin(t * 1.8 + idx) * 0.08 + (isH ? 0.2 : 0)) - hObj.position.y) * 0.12;
+        });
+
+        const fitZ = computeFitDist(wide ? 10.4 : 7.0, 7.6, 1.14);
+        camera.position.x += (mouseNdcX * 0.42 - camera.position.x) * 0.06;
+        camera.position.y += (0.6 + mouseNdcY * 0.2 - camera.position.y) * 0.06;
+        camera.position.z += (fitZ - camera.position.z) * 0.1;
+        camera.lookAt(wide ? -0.35 : 0, wide ? 0.2 : 0.35, 0);
+      };
+
+      activeGroup = g;
+      scene.add(g);
+    }
+
+    // ------------------------------------------------------------
+    // ROOM 6: CONTACT PIER（粉彩波浪碼頭與海上木牌 — 仿 iTom Contact）
+    // ------------------------------------------------------------
+    function buildContact() {
+      const g = new THREE.Group();
+      const p = palette();
+      const waveTex = createWaveTex();
+      const cloudTex = createCloudTex();
+
+      // 寬大無盡粉彩手繪波浪海面（任意螢幕比例都不露邊）
+      waveTex.repeat.set(10, 9);
+      const ocean = new THREE.Mesh(
+        new THREE.PlaneGeometry(130, 96),
+        new THREE.MeshBasicMaterial({ map: waveTex })
+      );
+      ocean.rotation.x = -Math.PI / 2;
+      ocean.position.set(0, -1.65, -24);
+      g.add(ocean);
+
+      // 前景手繪木棧道碼頭
+      const pier = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 0.22, 11.0),
+        new THREE.MeshBasicMaterial({ map: createPlankTex() })
+      );
+      pier.position.set(0, -1.35, 3.8);
+      g.add(pier);
+
+      // 海面漂浮粉彩紙船＋立體迷你煎蛋船長（放在左側海域，不被右側資訊卡遮住！）
+      const boatGroup = create3DPaperBoat();
+      boatGroup.position.set(-3.75, -1.28, -4.6);
+      boatGroup.rotation.y = 0.52;
+      const captainEgg = create3DSketchEgg({ scale: 0.42, baseY: 0.42 });
+      captainEgg.group.position.set(0, 0.42, 0.12);
+      captainEgg.hitMesh.userData = {
+        hoverZh: '⛵ 半熟蛋小船長！點我彈跳打招呼',
+        hoverEn: '⛵ Captain Egg! Click to say hi',
+        onClick: () => {
+          captainEgg.state.triggerBounce();
+          unlockAchievement('sociable');
+          showToast(english ? '⛵ Ahoy! Check the 3 notes to unlock Threads & IG!' : '⛵ 船長報到！勾選 3 項須知就能解鎖 Threads 與 IG 喔 ♡');
+        }
+      };
+      boatGroup.add(captainEgg.group);
+      g.add(boatGroup);
+      clickables.push(captainEgg.hitMesh);
+
+      // 遠方手繪半熟蛋燈塔
+      const lhGroup = new THREE.Group();
+      lhGroup.position.set(-5.8, -1.65, -18);
+      const lhTower = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.72, 3.6, 10),
+        new THREE.MeshBasicMaterial({ color: p.paper })
+      );
+      lhTower.position.y = 1.8;
+      const lhOutline = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.CylinderGeometry(0.46, 0.73, 3.6, 10)),
+        new THREE.LineBasicMaterial({ color: p.ink })
+      );
+      lhOutline.position.y = 1.8;
+      const lhLamp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.48, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffb23f })
+      );
+      lhLamp.position.y = 3.85;
+      lhGroup.add(lhTower, lhOutline, lhLamp);
+      g.add(lhGroup);
+
+      // 天空手繪雲朵
+      [[-6.5, 4.2, -16], [5.8, 3.8, -15], [0.2, 4.9, -18]].forEach(([cx, cy, cz]) => {
+        const cm = new THREE.Mesh(
+          new THREE.PlaneGeometry(4.4, 2.4),
+          new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true })
+        );
+        cm.position.set(cx, cy, cz);
+        g.add(cm);
+      });
+
+      // 弧形排列於海上的 4 座手繪木桶浮標指示牌（Threads / Instagram / 複製模板 / 確認須知）
+      const buoys = [
+        { x: -4.2, z: -6.8, label: 'THREADS', sub: '@yo.yo3802425', url: 'https://www.threads.com/@yo.yo3802425?igshid=NTc4MTIwNjQ2YQ==', requiresCheck: true },
+        { x: -1.4, z: -8.6, label: '📋 委託單', sub: '一鍵複製格式', action: 'copy' },
+        { x: 1.5, z: -8.4, label: '✅ 須知清單', sub: '勾選解鎖傳送門', action: 'checklist' },
+        { x: 4.1, z: -6.6, label: 'INSTAGRAM', sub: '@yo.yo20080714', url: 'https://www.instagram.com/yo.yo20080714?gwpx=MWQycGhhYjA3ejFrbg%3D%3D&utm_source=qr', requiresCheck: true }
+      ];
+
+      const buoyGroups = [];
+      buoys.forEach((b, idx) => {
+        const bg = new THREE.Group();
+        bg.position.set(b.x, -1.25, b.z);
+
+        // 木桶底座
+        const barrel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.62, 0.72, 10),
+          new THREE.MeshBasicMaterial({ color: isNight ? 0x3b2a4c : 0xf2d5dc })
+        );
+        const barrelEdge = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.CylinderGeometry(0.56, 0.63, 0.72, 10)),
+          new THREE.LineBasicMaterial({ color: p.ink })
+        );
+        bg.add(barrel, barrelEdge);
+
+        // 木竿（剛好支撐在木牌底部，絕不遮擋字樣）
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.14), new THREE.MeshBasicMaterial({ color: p.ink }));
+        post.position.set(0, 0.56, -0.05);
+        bg.add(post);
+
+        // 浮標木招牌（懸停著色水彩粉）
+        const baseTex = createBuoySignTex(b.label, b.sub, false);
+        const tintTex = createBuoySignTex(b.label, b.sub, true);
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.55, 1.05),
+          new THREE.MeshBasicMaterial({ map: baseTex, side: THREE.DoubleSide })
+        );
+        sign.position.set(0, 1.38, 0.12);
+        sign.rotation.y = -b.x * 0.06;
+        sign.userData = {
+          baseTex,
+          tintTex,
+          hoverZh: b.url ? `⛵ 點擊前往 ${b.label}` : `⛵ ${b.label} · ${b.sub}`,
+          hoverEn: b.url ? `⛵ Open ${b.label}` : `⛵ ${b.label}`,
+          onClick: () => {
+            unlockAchievement('sociable');
+            if (b.action === 'copy') {
+              copyText(ORDER_TEMPLATE, english ? '✅ Order template copied!' : '✅ 已複製委託單格式！');
+            } else if (b.action === 'checklist') {
+              panelMinimized = false;
+              renderRoomPanel();
+              showToast(english ? '✅ Check all 3 items on the card!' : '✅ 請在右側紙卡勾選 3 項確認須知');
+            } else if (b.url) {
+              if (ruleChecked.every(Boolean)) {
+                window.open(b.url, '_blank', 'noopener,noreferrer');
+              } else {
+                panelMinimized = false;
+                renderRoomPanel();
+                showToast(english ? '🔒 Please check all 3 guidelines first!' : '🔒 請先在右側勾選 3 項委託須知即可解鎖前往！');
+              }
+            }
+          }
+        };
+        bg.add(sign);
+        clickables.push(sign);
+        g.add(bg);
+        buoyGroups.push({ group: bg, sign, idx });
+      });
+
+      const initContactZ = -7.6 + computeFitDist(11.4, 6.2, 1.12);
+      camera.position.set(0, 0.65, initContactZ);
+
+      roomUpdate = (t) => {
+        waveTex.offset.y = -t * 0.045;
+        buoyGroups.forEach((b) => {
+          const isH = hoveredObj === b.sign;
+          b.sign.material.map = isH ? b.sign.userData.tintTex : b.sign.userData.baseTex;
+          b.group.position.y = -1.25 + Math.sin(t * 1.9 + b.idx * 1.3) * 0.1 + (isH ? 0.14 : 0);
+          b.group.rotation.z = Math.sin(t * 1.3 + b.idx) * 0.04;
+        });
+
+        boatGroup.position.y = -1.32 + Math.sin(t * 2.1 + 0.8) * 0.09;
+        boatGroup.rotation.z = Math.sin(t * 1.5) * 0.08;
+        captainEgg.state.update(t, mouseNdcX * 0.4, mouseNdcY * 0.4, hoveredObj === captainEgg.hitMesh);
+
+        // 隨時依螢幕寬高比例自動縮放鏡頭，確保 4 座海上木牌＋燈塔＋小船完整可見！
+        const zDist = -7.6 + computeFitDist(11.4, 6.2, 1.12);
+        camera.position.x += (mouseNdcX * 0.45 - camera.position.x) * 0.06;
+        camera.position.y += (0.65 + mouseNdcY * 0.2 - camera.position.y) * 0.06;
+        camera.position.z += (zDist - camera.position.z) * 0.1;
+        camera.lookAt(0, -0.05, -8.2);
+      };
+
+      activeGroup = g;
+      scene.add(g);
+    }
+
+    // ============================================================
+    // 8. 撕紙幕布轉場切換展間
+    // ============================================================
+    const ROOM_NAMES = {
+      exterior: { zh: '工作室門口', en: 'Entrance' },
+      corridor: { zh: '粉霧長廊', en: 'Corridor' },
+      about:    { zh: '雲端委託須知', en: 'Guidelines' },
+      pricing:  { zh: '3D 價目旋轉塔', en: 'Pricing Studio' },
+      gallery:  { zh: '陽台曬衣繩畫廊', en: 'The Gallery' },
+      contact:  { zh: '波浪聯絡碼頭', en: 'Contact Pier' }
+    };
+
+    let isTransitioning = false;
+    function loadRoomDirect(roomId) {
+      currentRoom = roomId;
+      clearRoom();
+      applySceneAtmosphere();
+
+      if (roomId === 'exterior') buildExterior();
+      else if (roomId === 'corridor') buildCorridor();
+      else if (roomId === 'about') buildAbout();
+      else if (roomId === 'gallery') buildGallery();
+      else if (roomId === 'pricing') buildPricing();
+      else if (roomId === 'contact') buildContact();
+
+      const isSub = roomId !== 'exterior' && roomId !== 'corridor';
+      document.getElementById('backCorridorBtn').classList.toggle('hidden', !isSub);
+      document.body.classList.toggle('in-subroom', isSub);
+      document.getElementById('galleryFilterBar').classList.toggle('show', roomId === 'gallery');
+      panelMinimized = false;
+      renderRoomPanel();
+      updatePromptBar();
+      syncMapHighlight();
+    }
+
+    function transitionToRoom(roomId) {
+      if (isTransitioning || roomId === currentRoom) {
+        document.getElementById('mapOverlay').classList.remove('show');
+        return;
+      }
+      isTransitioning = true;
+      document.getElementById('mapOverlay').classList.remove('show');
+      document.getElementById('achDrawer').classList.remove('show');
+      curtainLabel.textContent = english ? ROOM_NAMES[roomId].en : ROOM_NAMES[roomId].zh;
+      curtain.classList.add('blocking');
+      curtain.classList.remove('open');
+
+      setTimeout(() => {
+        loadRoomDirect(roomId);
+        setTimeout(() => {
+          curtain.classList.add('open');
+          setTimeout(() => {
+            curtain.classList.remove('blocking');
+            isTransitioning = false;
+          }, 520);
+        }, 120);
+      }, 540);
+    }
+
+    // ============================================================
+    // 9. 防重疊 3D 路線標誌投影（確保長廊／門口按鈕絕不重疊）
+    // ============================================================
+    const projVec = new THREE.Vector3();
+    function updateWaypoints() {
+      if (!roomWaypoints.length) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const boxes = [];
+
+      roomWaypoints.forEach((wp) => {
+        wp.obj3d.getWorldPosition(projVec);
+        const dist = camera.position.distanceTo(projVec);
+        projVec.project(camera);
+        const maxShowDist = currentRoom === 'corridor' ? 14.5 : 23;
+        if (projVec.z > 1 || dist > maxShowDist) {
+          wp.el.style.opacity = '0';
+          wp.el.style.pointerEvents = 'none';
+          return;
+        }
+        const ax = (projVec.x * 0.5 + 0.5) * vw;
+        const ay = (-projVec.y * 0.5 + 0.5) * vh;
+        const rect = wp.el.getBoundingClientRect();
+        const w = rect.width || 130;
+        const h = rect.height || 34;
+        boxes.push({ wp, tx: Math.max(16 + w / 2, Math.min(vw - 16 - w / 2, ax)), ty: Math.max(82, Math.min(vh - 96, ay)), w, h, dist });
+      });
+
+      boxes.sort((a, b) => a.dist - b.dist);
+      for (let it = 0; it < 5; it++) {
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i], b = boxes[j];
+            const ox = (a.w + b.w) / 2 + 10 - Math.abs(b.tx - a.tx);
+            const oy = (a.h + b.h) / 2 + 8 - Math.abs(b.ty - a.ty);
+            if (ox > 0 && oy > 0) {
+              b.ty += (b.ty >= a.ty ? 1 : -1) * oy;
+              b.ty = Math.max(82, Math.min(vh - 96, b.ty));
+            }
+          }
+        }
+      }
+
+      boxes.forEach((b) => {
+        const wp = b.wp;
+        wp.rx = wp.rx === null ? b.tx : wp.rx + (b.tx - wp.rx) * 0.25;
+        wp.ry = wp.ry === null ? b.ty : wp.ry + (b.ty - wp.ry) * 0.25;
+        wp.el.style.opacity = b.dist > 16 ? '0.68' : '0.96';
+        wp.el.style.pointerEvents = 'auto';
+        wp.el.style.transform = `translate3d(${(wp.rx - b.w / 2).toFixed(1)}px, ${(wp.ry - b.h / 2).toFixed(1)}px, 0)`;
+      });
+    }
+
+    // ============================================================
+    // 10. 互動事件（滑鼠視差、Raycaster、滾輪、觸控拖曳）
+    // ============================================================
+    const raycaster = new THREE.Raycaster();
+    const ptr = new THREE.Vector2();
+
+    function hitTest(cx, cy) {
+      ptr.x = (cx / window.innerWidth) * 2 - 1;
+      ptr.y = -(cy / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(ptr, camera);
+      return raycaster.intersectObjects(clickables, false);
+    }
+
+    stageEl.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      dragMoved = 0;
+      prevPx = e.clientX;
+      prevPy = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      mouseNdcX = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseNdcY = -(e.clientY / window.innerHeight) * 2 + 1;
+
+      if (isDragging) {
+        const dx = e.clientX - prevPx;
+        const dy = e.clientY - prevPy;
+        dragMoved += Math.hypot(dx, dy);
+        if (currentRoom === 'pricing') {
+          dragRotTarget += dx * 0.009;
+          if (dragMoved > 18) unlockAchievement('director');
+        } else if (currentRoom === 'gallery') {
+          scrollTarget -= dx * 0.022;
+        } else if (currentRoom === 'corridor' || currentRoom === 'about') {
+          scrollTarget -= dy * 0.032;
+        }
+        prevPx = e.clientX;
+        prevPy = e.clientY;
+      }
+
+      if (lightbox.classList.contains('show') || document.getElementById('mapOverlay').classList.contains('show')) {
+        hoverTag.style.display = 'none';
+        return;
+      }
+
+      if (e.pointerType === 'mouse') {
+        const hits = hitTest(e.clientX, e.clientY);
+        if (hits.length > 0 && hits[0].object.userData.onClick) {
+          hoveredObj = hits[0].object;
+          stageEl.style.cursor = 'pointer';
+          hoverTag.textContent = english ? hoveredObj.userData.hoverEn : hoveredObj.userData.hoverZh;
+          hoverTag.style.left = e.clientX + 'px';
+          hoverTag.style.top = e.clientY + 'px';
+          hoverTag.style.display = 'block';
+        } else {
+          hoveredObj = null;
+          stageEl.style.cursor = currentRoom === 'pricing' ? (isDragging ? 'grabbing' : 'grab') : 'default';
+          hoverTag.style.display = 'none';
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (isDragging && dragMoved < 8 && !lightbox.classList.contains('show') && !document.getElementById('mapOverlay').classList.contains('show')) {
+        const hits = hitTest(e.clientX, e.clientY);
+        if (hits.length > 0 && hits[0].object.userData.onClick) {
+          hits[0].object.userData.onClick();
+        }
+      }
+      isDragging = false;
+    });
+
+    stageEl.addEventListener('wheel', (e) => {
+      if (lightbox.classList.contains('show') || document.getElementById('mapOverlay').classList.contains('show')) return;
+      e.preventDefault();
+      if (currentRoom === 'pricing') {
+        dragRotTarget += e.deltaY * 0.003;
+        unlockAchievement('director');
+      } else {
+        scrollTarget += e.deltaY * 0.0085;
+      }
+    }, { passive: false });
+
+    // 底部 ‹ › 快捷步進按鈕（方便無滾輪或手機操作）
+    document.getElementById('stepPrevBtn').onclick = () => {
+      if (currentRoom === 'pricing') { dragRotTarget -= Math.PI / 2; unlockAchievement('director'); }
+      else if (currentRoom === 'gallery') scrollTarget -= 2.85;
+      else scrollTarget -= 4.5;
+    };
+    document.getElementById('stepNextBtn').onclick = () => {
+      if (currentRoom === 'pricing') { dragRotTarget += Math.PI / 2; unlockAchievement('director'); }
+      else if (currentRoom === 'gallery') scrollTarget += 2.85;
+      else scrollTarget += 4.5;
+    };
+
+    // HUD 按鈕與彈窗綁定
+    document.getElementById('backCorridorBtn').onclick = () => transitionToRoom('corridor');
+    document.getElementById('openMapBtn').onclick = () => document.getElementById('mapOverlay').classList.add('show');
+    document.getElementById('closeMapBtn').onclick = () => document.getElementById('mapOverlay').classList.remove('show');
+    document.getElementById('mapOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'mapOverlay') e.target.classList.remove('show');
+    });
+    document.querySelectorAll('[data-goto]').forEach((btn) => {
+      btn.addEventListener('click', () => transitionToRoom(btn.dataset.goto));
+    });
+
+    document.getElementById('openAchBtn').onclick = () => document.getElementById('achDrawer').classList.toggle('show');
+    document.getElementById('closeAchBtn').onclick = () => document.getElementById('achDrawer').classList.remove('show');
+
+    // 畫廊分類濾鏡
+    document.querySelectorAll('.g-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.g-filter-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        galleryCat = btn.dataset.cat;
+        if (currentRoom === 'gallery') rebuildGalleryCards();
+      });
+    });
+
+    // 日夜模式切換（重繪手繪質感並保留當前房間）
+    document.getElementById('themeBtn').onclick = () => {
+      isNight = !isNight;
+      document.body.classList.toggle('night', isNight);
+      document.getElementById('themeBtn').textContent = isNight ? '☀️' : '🌙';
+      loadRoomDirect(currentRoom);
+      showToast(isNight ? (english ? '🌙 Starry sketchbook night!' : '🌙 已切換星夜手繪本模式') : (english ? '☀️ Pastel daylight sketchbook!' : '☀️ 已切換粉嫩手繪本模式'));
+    };
+
+    // 中英文切換
+    document.getElementById('langBtn').onclick = () => {
+      english = !english;
+      document.documentElement.lang = english ? 'en' : 'zh-Hant';
+      document.querySelectorAll('[data-zh][data-en]').forEach((el) => {
+        el.innerHTML = english ? el.dataset.en : el.dataset.zh;
+      });
+      document.getElementById('langBtn').textContent = english ? '中文' : 'EN';
+      document.getElementById('statusSubText').textContent = english ? COMMISSION_STATUS.en : COMMISSION_STATUS.zh;
+      renderAchievements();
+      updatePromptBar();
+      renderRoomPanel();
+      roomWaypoints.forEach((wp) => { wp.el.textContent = english ? wp.labelEn : wp.labelZh; });
+      if (currentRoom === 'pricing' || currentRoom === 'gallery') loadRoomDirect(currentRoom);
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (lightbox.classList.contains('show')) {
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft') document.getElementById('lbPrev').click();
+        else if (e.key === 'ArrowRight') document.getElementById('lbNext').click();
+        return;
+      }
+      if (e.key === 'Escape') {
+        document.getElementById('mapOverlay').classList.remove('show');
+        document.getElementById('achDrawer').classList.remove('show');
+      }
+    });
+
+    function syncViewportScale() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      camera.aspect = vw / Math.max(1, vh);
+      camera.updateProjectionMatrix();
+      renderer.setSize(vw, vh);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    }
+
+    window.addEventListener('resize', syncViewportScale);
+    window.addEventListener('orientationchange', () => setTimeout(syncViewportScale, 120));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportScale);
+    }
+
+    // ============================================================
+    // 11. 啟動迴圈與開場撕紙進場動畫
+    // ============================================================
+    renderAchievements();
+    loadRoomDirect('exterior');
+
+    const clock = new THREE.Clock();
+    function tick() {
+      requestAnimationFrame(tick);
+      const t = clock.getElapsedTime();
+      roomUpdate(t);
+      renderer.render(scene, camera);
+      updateWaypoints();
+    }
+    tick();
+
+    // 載入完成撕開粉彩紙幕
+    window.addEventListener('load', () => {
+      curtainLabel.textContent = '100% 🍳';
+      setTimeout(() => {
+        curtain.classList.add('open');
+        setTimeout(() => curtain.classList.remove('blocking'), 600);
+      }, 420);
+    });
+  </script>
+</body>
+</html>
