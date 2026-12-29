@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>半熟蛋的非商業委託 | Hanjuku Egg</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/images/favicon.svg" />
   <meta name="description" content="半熟蛋的非商業委託：手繪粉彩 3D 互動展間長廊、陽台曬衣繩作品畫廊、雲端紙飛機委託須知、3D 價目旋轉塔與波浪碼頭聯絡區。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -145,8 +146,8 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 118px;
-      height: 118px;
+      width: 132px;
+      height: 132px;
       border-radius: 50%;
       background: var(--surface);
       border: 2px dashed var(--pink-deep);
@@ -166,7 +167,9 @@
     }
 
     .curtain-badge .egg-spin {
-      font-size: 32px;
+      width: 68px;
+      height: 68px;
+      display: block;
       animation: gentleRock 1.4s ease-in-out infinite;
     }
 
@@ -234,18 +237,38 @@
     .scrap-btn.hidden { display: none; }
 
     .brand-tag {
-      padding: 7px 14px;
+      padding: 5px 13px 5px 8px;
       display: inline-flex;
       align-items: center;
       gap: 9px;
     }
 
+    .brand-logo-wrap {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-logo-img {
+      width: 36px;
+      height: 36px;
+      display: block;
+      border-radius: 50%;
+    }
+
     .brand-tag .status-dot {
+      position: absolute;
+      right: -1px;
+      bottom: 0;
       width: 9px;
       height: 9px;
       border-radius: 50%;
       background: #48bb78;
-      box-shadow: 0 0 0 3px rgba(72, 187, 120, 0.24);
+      border: 1.5px solid var(--paper);
+      box-shadow: 0 0 0 2px rgba(72, 187, 120, 0.28);
       flex-shrink: 0;
     }
 
@@ -1129,7 +1152,8 @@
     @media (max-width: 760px) {
       .hud-top-left { gap: 6px; max-width: calc(100vw - 196px); }
       .hud-top-right { gap: 5px; }
-      .brand-tag { padding: 5px 10px; gap: 6px; min-width: 0; overflow: hidden; }
+      .brand-tag { padding: 4px 9px 4px 6px; gap: 6px; min-width: 0; overflow: hidden; }
+      .brand-logo-wrap, .brand-logo-img { width: 28px; height: 28px; }
       .brand-tag > div { min-width: 0; overflow: hidden; }
       .brand-tag-title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .brand-tag-sub { display: none; }
@@ -1191,7 +1215,7 @@
         fill="none" stroke="#c57688" stroke-width="2" stroke-dasharray="6 4" opacity="0.7" />
     </svg>
     <div class="curtain-badge" id="curtainBadge">
-      <div class="egg-spin">🍳</div>
+      <img class="egg-spin" src="./assets/images/logo-icon.svg" alt="半熟蛋 Logo" />
       <span id="curtainLabel">開門中...</span>
     </div>
   </div>
@@ -1202,7 +1226,10 @@
       ← <span class="btn-label-hide-sm" data-zh="返回長廊" data-en="Corridor">返回長廊</span>
     </button>
     <div class="paper-scrap brand-tag">
-      <span class="status-dot" id="statusDot"></span>
+      <div class="brand-logo-wrap">
+        <img class="brand-logo-img" src="./assets/images/logo-icon.svg" alt="半熟蛋的非商業委託 Logo" />
+        <span class="status-dot" id="statusDot"></span>
+      </div>
       <div>
         <div class="brand-tag-title" data-zh="半熟蛋的非商業委託" data-en="Hanjuku Egg">半熟蛋的非商業委託</div>
         <div class="brand-tag-sub" id="statusSubText">12月委託開放中 · Sketch 3D Gallery</div>
@@ -1251,7 +1278,10 @@
   <div class="overlay-backdrop" id="mapOverlay" role="dialog" aria-modal="true" aria-label="工作室導覽地圖">
     <div class="paper-scrap map-sheet">
       <div class="sheet-head">
-        <h2 data-zh="🗺️ 半熟蛋 3D 展間地圖 · MAP" data-en="🗺️ HANJUKU EGG MAP">🗺️ 半熟蛋 3D 展間地圖 · MAP</h2>
+        <h2 style="display:flex;align-items:center;gap:10px;">
+          <img src="./assets/images/logo-atelier.svg" alt="" style="width:36px;height:36px;border-radius:50%;flex-shrink:0;" />
+          <span data-zh="半熟蛋 3D 展間地圖 · MAP" data-en="HANJUKU EGG · STUDIO MAP">半熟蛋 3D 展間地圖 · MAP</span>
+        </h2>
         <button type="button" class="close-x" id="closeMapBtn" aria-label="關閉地圖">×</button>
       </div>
       <div class="map-diagram">

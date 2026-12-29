@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300" role="img" aria-label="半熟蛋插畫工作室印章 Logo">
+  <defs>
+    <filter id="atPencil" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="11" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <filter id="atBlush" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" />
+    </filter>
+    <radialGradient id="atBg" cx="48%" cy="44%" r="54%">
+      <stop offset="0%" stop-color="#fffdfd" />
+      <stop offset="70%" stop-color="#fff1f6" />
+      <stop offset="100%" stop-color="#fbdde8" />
+    </radialGradient>
+    <radialGradient id="atWhite" cx="38%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="70%" stop-color="#fffaf7" />
+      <stop offset="100%" stop-color="#f4ced9" />
+    </radialGradient>
+    <radialGradient id="atYolk" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ffea96" />
+      <stop offset="44%" stop-color="#ffc04d" />
+      <stop offset="82%" stop-color="#ff993b" />
+      <stop offset="100%" stop-color="#eb7328" />
+    </radialGradient>
+    <linearGradient id="atBow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd9e4" />
+      <stop offset="55%" stop-color="#efa7bb" />
+      <stop offset="100%" stop-color="#d67f98" />
+    </linearGradient>
+    <linearGradient id="atEye" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#45212d" />
+      <stop offset="100%" stop-color="#9e566d" />
+    </linearGradient>
+    <path id="topArc" d="M 46,150 A 104,104 0 0,1 254,150" />
+    <path id="botArc" d="M 34,150 A 116,116 0 0,0 266,150" />
+  </defs>
+
+  <!-- 雙環插畫工作室水彩圓章 -->
+  <circle cx="150" cy="150" r="140" fill="url(#atBg)" stroke="#6c4652" stroke-width="4" filter="url(#atPencil)" />
+  <circle cx="150" cy="150" r="127" fill="none" stroke="#c57688" stroke-width="2" stroke-dasharray="8 5 2 5" filter="url(#atPencil)" />
+  <circle cx="150" cy="150" r="88" fill="#fffcfd" stroke="#e8aeb9" stroke-width="2.4" filter="url(#atPencil)" />
+
+  <!-- 上下正向環繞品牌字 -->
+  <text font-family="'DM Sans', 'Caveat', sans-serif" font-size="15.5" font-weight="700" letter-spacing="4" fill="#684b53">
+    <textPath href="#topArc" startOffset="50%" text-anchor="middle">✦ HANJUKU EGG STUDIO ✦</textPath>
+  </text>
+  <text font-family="'Noto Serif TC', 'PingFang TC', serif" font-size="15.5" font-weight="700" letter-spacing="4.5" fill="#a94763">
+    <textPath href="#botArc" startOffset="50%" text-anchor="middle">半熟蛋的非商業委託</textPath>
+  </text>
+
+  <!-- 斜插在煎蛋背後的手繪水彩畫筆（完整收在內圓中） -->
+  <g transform="translate(150 150) rotate(-38)" filter="url(#atPencil)">
+    <rect x="-78" y="-5.2" width="122" height="10.4" rx="5.2" fill="#f9cdd9" stroke="#6c4652" stroke-width="2.8" />
+    <rect x="42" y="-6" width="16" height="12" rx="2.5" fill="#fff0c7" stroke="#6c4652" stroke-width="2.6" />
+    <path d="M58 -5.5 C70 -5.5, 79 -1.5, 84 0 C79 2.5, 70 5.5, 58 5.5 Z" fill="#c57688" stroke="#6c4652" stroke-width="2.6" stroke-linejoin="round" />
+  </g>
+
+  <!-- 中央插畫風半熟蛋（與 01 完全同系列） -->
+  <g transform="translate(52 52) scale(0.70)">
+    <path d="M62 154 C44 128, 52 84, 86 73 C105 56, 146 48, 174 66 C205 70, 228 99, 222 132 C230 162, 206 196, 172 199 C148 214, 108 214, 86 197 C62 194, 48 173, 62 154 Z"
+          fill="url(#atWhite)" />
+    <g stroke="#d99aaa" stroke-width="2" stroke-linecap="round" opacity="0.6" filter="url(#atPencil)">
+      <line x1="176" y1="184" x2="188" y2="174" />
+      <line x1="185" y1="188" x2="199" y2="176" />
+      <line x1="194" y1="185" x2="207" y2="173" />
+    </g>
+    <path d="M84 92 C98 76, 126 68, 148 70" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.92" />
+    <path d="M62 154 C44 128, 52 84, 86 73 C105 56, 146 48, 174 66 C205 70, 228 99, 222 132 C230 162, 206 196, 172 199 C148 214, 108 214, 86 197 C62 194, 48 173, 62 154 Z"
+          fill="none" stroke="#6c4652" stroke-width="5" stroke-linejoin="round" filter="url(#atPencil)" />
+
+    <path d="M94 142 C93 114, 114 95, 141 96 C169 96, 189 116, 187 143 C186 169, 165 186, 139 185 C112 185, 94 168, 94 142 Z"
+          fill="url(#atYolk)" stroke="#7d4a3a" stroke-width="4.2" filter="url(#atPencil)" />
+    <path d="M108 124 C112 110, 125 103, 137 104" fill="none" stroke="#fff9e6" stroke-width="6.5" stroke-linecap="round" opacity="0.92" />
+    <circle cx="104" cy="133" r="3.2" fill="#fff9e6" />
+
+    <!-- 插畫亮眼與腮紅 -->
+    <ellipse cx="123" cy="144" rx="6.4" ry="8" fill="url(#atEye)" />
+    <path d="M115 139 Q122 134 129.5 139" fill="none" stroke="#45212d" stroke-width="2.6" stroke-linecap="round" />
+    <circle cx="120.8" cy="141.2" r="2.6" fill="#ffffff" />
+    <ellipse cx="157" cy="144" rx="6.4" ry="8" fill="url(#atEye)" />
+    <path d="M150.5 139 Q158 134 165 139" fill="none" stroke="#45212d" stroke-width="2.6" stroke-linecap="round" />
+    <circle cx="154.8" cy="141.2" r="2.6" fill="#ffffff" />
+
+    <ellipse cx="109" cy="155" rx="9.5" ry="5.5" fill="#f58da7" opacity="0.65" filter="url(#atBlush)" />
+    <ellipse cx="171" cy="155" rx="9.5" ry="5.5" fill="#f58da7" opacity="0.65" filter="url(#atBlush)" />
+    <g stroke="#d96b88" stroke-width="1.6" stroke-linecap="round" opacity="0.85">
+      <line x1="104" y1="157" x2="107" y2="152" /><line x1="109" y1="157.5" x2="112" y2="152.5" />
+      <line x1="168" y1="157.5" x2="171" y2="152.5" /><line x1="173" y1="157" x2="176" y2="152" />
+    </g>
+    <path d="M133 151 Q136.5 156.5 140 152 Q143.5 156.5 147 151" fill="none" stroke="#4c2633" stroke-width="2.8" stroke-linecap="round" />
+
+    <!-- 飄帶蝴蝶結 -->
+    <g transform="translate(192 78) rotate(24)" filter="url(#atPencil)">
+      <path d="M-3 8 C-12 22, -22 30, -24 38 L-15 34 L-11 41 C-6 32, -2 20, 1 10 Z" fill="url(#atBow)" stroke="#6c4652" stroke-width="3.2" stroke-linejoin="round" />
+      <path d="M4 8 C14 20, 22 30, 26 39 L17 34 L12 41 C7 31, 3 19, 0 10 Z" fill="url(#atBow)" stroke="#6c4652" stroke-width="3.2" stroke-linejoin="round" />
+      <path d="M-4 0 C-22 -18, -38 -7, -31 9 C-26 20, -10 14, -4 4 Z" fill="url(#atBow)" stroke="#6c4652" stroke-width="3.6" />
+      <path d="M4 0 C22 -18, 38 -7, 31 9 C26 20, 10 14, 4 4 Z" fill="url(#atBow)" stroke="#6c4652" stroke-width="3.6" />
+      <ellipse cx="0" cy="2.5" rx="7.8" ry="7.2" fill="#ffd9e4" stroke="#6c4652" stroke-width="3.4" />
+    </g>
+  </g>
+</svg>

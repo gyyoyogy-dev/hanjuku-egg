@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" width="280" height="280" role="img" aria-label="半熟蛋的非商業委託 插畫風格主 Logo">
+  <defs>
+    <!-- 細緻手繪色鉛筆線條微顫濾鏡 -->
+    <filter id="pencilLine" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <!-- 柔和水彩暈染濾鏡 -->
+    <filter id="wcBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="7" />
+    </filter>
+    <filter id="softBlush" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" />
+    </filter>
+    <filter id="dropSoft" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#8a5464" flood-opacity="0.16" />
+    </filter>
+
+    <!-- 水彩底色暈染 -->
+    <radialGradient id="bgWash1" cx="46%" cy="44%" r="52%">
+      <stop offset="0%" stop-color="#ffe7ef" stop-opacity="0.95" />
+      <stop offset="65%" stop-color="#fff4f7" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#fff8fa" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="bgWash2" cx="72%" cy="30%" r="40%">
+      <stop offset="0%" stop-color="#ffd2e0" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#ffd2e0" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- 手繪水彩蛋白層次漸層 -->
+    <radialGradient id="illuWhite" cx="38%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="68%" stop-color="#fffaf7" />
+      <stop offset="89%" stop-color="#fce5eb" />
+      <stop offset="100%" stop-color="#f3cbd7" />
+    </radialGradient>
+
+    <!-- 半熟流心水彩蛋黃漸層 -->
+    <radialGradient id="illuYolk" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ffea96" />
+      <stop offset="40%" stop-color="#ffc04d" />
+      <stop offset="78%" stop-color="#ff993b" />
+      <stop offset="100%" stop-color="#eb7328" />
+    </radialGradient>
+    <radialGradient id="yolkGlow" cx="50%" cy="52%" r="52%">
+      <stop offset="0%" stop-color="#ffcf70" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#ffcf70" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- 草莓粉緞帶漸層 -->
+    <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd9e4" />
+      <stop offset="55%" stop-color="#efa7bb" />
+      <stop offset="100%" stop-color="#d67f98" />
+    </linearGradient>
+
+    <!-- 眼睛虹膜漸層 -->
+    <linearGradient id="eyeIris" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#45212d" />
+      <stop offset="65%" stop-color="#613040" />
+      <stop offset="100%" stop-color="#9e566d" />
+    </linearGradient>
+  </defs>
+
+  <!-- 1. 柔和粉彩水彩筆觸底圈 -->
+  <circle cx="140" cy="140" r="126" fill="url(#bgWash1)" />
+  <circle cx="164" cy="116" r="88" fill="url(#bgWash2)" filter="url(#wcBlur)" />
+  <ellipse cx="140" cy="216" rx="72" ry="14" fill="#e8aeb9" opacity="0.34" filter="url(#wcBlur)" />
+
+  <!-- 手繪不規則細虛線花環（雙層色鉛筆感） -->
+  <g filter="url(#pencilLine)" fill="none" stroke-linecap="round">
+    <circle cx="140" cy="140" r="115" stroke="#e4a4b5" stroke-width="2.4" stroke-dasharray="10 7 3 7" />
+    <circle cx="141" cy="139" r="119" stroke="#c57688" stroke-width="1.1" stroke-dasharray="18 22" opacity="0.55" />
+  </g>
+
+  <!-- 飄散手繪櫻花花瓣與水彩飛沫 -->
+  <g opacity="0.88">
+    <!-- 左上櫻花瓣 -->
+    <path d="M52 78 C44 66, 56 54, 65 64 C70 58, 79 68, 66 80 C61 84, 55 83, 52 78 Z"
+          fill="#ffd1df" stroke="#855362" stroke-width="1.8" filter="url(#pencilLine)" />
+    <!-- 右下櫻花瓣 -->
+    <path d="M222 184 C232 178, 240 190, 228 197 C231 205, 218 208, 215 196 C214 190, 217 186, 222 184 Z"
+          fill="#ffc7d8" stroke="#855362" stroke-width="1.8" filter="url(#pencilLine)" />
+    <!-- 手繪水彩點與閃亮星芒 -->
+    <circle cx="64" cy="196" r="5.5" fill="#f7bdd0" opacity="0.8" />
+    <circle cx="76" cy="206" r="2.8" fill="#ffb84d" opacity="0.85" />
+    <circle cx="218" cy="86" r="4.2" fill="#f3b1c4" opacity="0.8" />
+    <path d="M48 134 Q52 134 53 125 Q54 134 61 135 Q54 136 53 144 Q52 136 48 134 Z" fill="#c57688" />
+    <path d="M224 132 Q228 132 229 124 Q230 132 236 133 Q230 134 229 141 Q228 134 224 132 Z" fill="#ffb03a" />
+  </g>
+
+  <!-- 2. 主角：日系水彩插畫風半熟蛋 -->
+  <g filter="url(#dropSoft)">
+    <!-- 蛋白主體水彩層 -->
+    <path d="M62 154
+             C44 128, 52 84, 86 73
+             C105 56, 146 48, 174 66
+             C205 70, 228 99, 222 132
+             C230 162, 206 196, 172 199
+             C148 214, 108 214, 86 197
+             C62 194, 48 173, 62 154 Z"
+          fill="url(#illuWhite)" />
+
+    <!-- 蛋白邊緣微妙烤脆粉橘水彩暈（插畫靈魂細節） -->
+    <path d="M68 186 C86 202, 134 210, 172 196 C198 192, 218 172, 220 144"
+          fill="none" stroke="#f0b6c6" stroke-width="10" stroke-linecap="round" opacity="0.45" filter="url(#softBlush)" />
+
+    <!-- 蛋白右下色鉛筆細斜線陰影（手繪插畫排線！） -->
+    <g stroke="#d99aaa" stroke-width="1.6" stroke-linecap="round" opacity="0.58" filter="url(#pencilLine)">
+      <line x1="176" y1="184" x2="188" y2="174" />
+      <line x1="184" y1="188" x2="198" y2="176" />
+      <line x1="193" y1="186" x2="206" y2="174" />
+      <line x1="201" y1="180" x2="211" y2="170" />
+      <line x1="88" y1="192" x2="98" y2="184" />
+      <line x1="97" y1="196" x2="108" y2="188" />
+    </g>
+
+    <!-- 蛋白頂部白色水粉亮面筆觸 -->
+    <path d="M84 92 C98 76, 126 68, 148 70"
+          fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" opacity="0.92" />
+    <circle cx="75" cy="105" r="3.5" fill="#ffffff" opacity="0.9" />
+
+    <!-- 蛋白手繪色鉛筆外輪廓（主線＋淡淡雙筆隨性草圖感） -->
+    <path d="M62 154
+             C44 128, 52 84, 86 73
+             C105 56, 146 48, 174 66
+             C205 70, 228 99, 222 132
+             C230 162, 206 196, 172 199
+             C148 214, 108 214, 86 197
+             C62 194, 48 173, 62 154 Z"
+          fill="none" stroke="#6c4652" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" filter="url(#pencilLine)" />
+    <path d="M65 152 C49 127, 56 87, 88 76 C106 60, 145 52, 172 69"
+          fill="none" stroke="#a67282" stroke-width="1.3" stroke-linecap="round" opacity="0.55" filter="url(#pencilLine)" />
+
+    <!-- 3. 半熟流心蛋黃（水彩柔光暈＋飽滿立體蛋黃＋手繪描邊） -->
+    <ellipse cx="140" cy="144" rx="58" ry="52" fill="url(#yolkGlow)" />
+    <path d="M94 142
+             C93 114, 114 95, 141 96
+             C169 96, 189 116, 187 143
+             C186 169, 165 186, 139 185
+             C112 185, 94 168, 94 142 Z"
+          fill="url(#illuYolk)" />
+
+    <!-- 蛋黃下方淡淡粉金反光（插畫通透感） -->
+    <path d="M112 172 C128 182, 155 181, 170 168"
+          fill="none" stroke="#ffe7a8" stroke-width="5.5" stroke-linecap="round" opacity="0.6" filter="url(#softBlush)" />
+
+    <!-- 蛋黃水粉奶油高光筆觸 -->
+    <path d="M108 124 C112 110, 125 103, 137 104"
+          fill="none" stroke="#fff9e6" stroke-width="6" stroke-linecap="round" opacity="0.92" />
+    <circle cx="104" cy="133" r="3" fill="#fff9e6" opacity="0.9" />
+    <circle cx="168" cy="116" r="2.2" fill="#fff9e6" opacity="0.8" />
+
+    <!-- 蛋黃手繪暖棕墨線 -->
+    <path d="M94 142
+             C93 114, 114 95, 141 96
+             C169 96, 189 116, 187 143
+             C186 169, 165 186, 139 185
+             C112 185, 94 168, 94 142 Z"
+          fill="none" stroke="#7d4a3a" stroke-width="3.6" stroke-linecap="round" filter="url(#pencilLine)" />
+
+    <!-- 4. 日系插畫萌臉（大亮眼＋睫毛＋水彩排線腮紅＋貓咪微笑） -->
+    <!-- 左眼 -->
+    <g>
+      <ellipse cx="123" cy="144" rx="6.2" ry="7.8" fill="url(#eyeIris)" />
+      <path d="M115.5 139 Q122 134 129.5 139" fill="none" stroke="#45212d" stroke-width="2.4" stroke-linecap="round" />
+      <path d="M115.5 139 L112.5 137" stroke="#45212d" stroke-width="1.8" stroke-linecap="round" />
+      <circle cx="120.8" cy="141.2" r="2.5" fill="#ffffff" />
+      <circle cx="125.2" cy="147.2" r="1.2" fill="#ffeaf0" />
+    </g>
+    <!-- 右眼 -->
+    <g>
+      <ellipse cx="157" cy="144" rx="6.2" ry="7.8" fill="url(#eyeIris)" />
+      <path d="M150.5 139 Q158 134 164.5 139" fill="none" stroke="#45212d" stroke-width="2.4" stroke-linecap="round" />
+      <path d="M164.5 139 L167.5 137" stroke="#45212d" stroke-width="1.8" stroke-linecap="round" />
+      <circle cx="154.8" cy="141.2" r="2.5" fill="#ffffff" />
+      <circle cx="159.2" cy="147.2" r="1.2" fill="#ffeaf0" />
+    </g>
+
+    <!-- 水彩暈染腮紅＋手繪 /// 害羞斜線 -->
+    <ellipse cx="109" cy="155" rx="9.5" ry="5.5" fill="#f58da7" opacity="0.62" filter="url(#softBlush)" />
+    <ellipse cx="171" cy="155" rx="9.5" ry="5.5" fill="#f58da7" opacity="0.62" filter="url(#softBlush)" />
+    <g stroke="#d96b88" stroke-width="1.35" stroke-linecap="round" opacity="0.82">
+      <line x1="104" y1="157" x2="107" y2="152" />
+      <line x1="108.5" y1="157.5" x2="111.5" y2="152.5" />
+      <line x1="113" y1="157" x2="116" y2="152" />
+      <line x1="164" y1="157" x2="167" y2="152" />
+      <line x1="168.5" y1="157.5" x2="171.5" y2="152.5" />
+      <line x1="173" y1="157" x2="176" y2="152" />
+    </g>
+
+    <!-- 軟萌插畫小貓嘴 ω -->
+    <path d="M133 151 Q136.5 156.5 140 152 Q143.5 156.5 147 151"
+          fill="none" stroke="#4c2633" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- 5. 飄逸手繪草莓粉緞帶蝴蝶結（含立體摺痕與飄帶尾！） -->
+    <g transform="translate(192 78) rotate(24)" filter="url(#pencilLine)">
+      <!-- 飄逸緞帶尾巴 -->
+      <path d="M-3 8 C-12 22, -22 30, -24 38 L-15 34 L-11 41 C-6 32, -2 20, 1 10 Z"
+            fill="url(#ribbonGrad)" stroke="#6c4652" stroke-width="3" stroke-linejoin="round" />
+      <path d="M4 8 C14 20, 22 30, 26 39 L17 34 L12 41 C7 31, 3 19, 0 10 Z"
+            fill="url(#ribbonGrad)" stroke="#6c4652" stroke-width="3" stroke-linejoin="round" />
+      <!-- 左蝴蝶結耳 -->
+      <path d="M-4 0 C-22 -18, -38 -7, -31 9 C-26 20, -10 14, -4 4 Z"
+            fill="url(#ribbonGrad)" stroke="#6c4652" stroke-width="3.4" stroke-linejoin="round" />
+      <path d="M-9 2 C-16 0, -21 1, -24 4" fill="none" stroke="#a95a72" stroke-width="1.8" stroke-linecap="round" />
+      <!-- 右蝴蝶結耳 -->
+      <path d="M4 0 C22 -18, 38 -7, 31 9 C26 20, 10 14, 4 4 Z"
+            fill="url(#ribbonGrad)" stroke="#6c4652" stroke-width="3.4" stroke-linejoin="round" />
+      <path d="M9 2 C16 0, 21 1, 24 4" fill="none" stroke="#a95a72" stroke-width="1.8" stroke-linecap="round" />
+      <!-- 中央結心與亮點 -->
+      <ellipse cx="0" cy="2.5" rx="7.8" ry="7.2" fill="#ffd9e4" stroke="#6c4652" stroke-width="3.2" />
+      <circle cx="-2.2" cy="0.5" r="2" fill="#ffffff" opacity="0.85" />
+    </g>
+  </g>
+</svg>
